@@ -4,17 +4,14 @@ open Legislation
 
 /- Drafting choices without a competent decider in the diagnostic. Expose them
 as named holes so an empty record cannot silently decide any one of them. -/
-inductive Issue | reservedMatters | reviewCadence | auditor | recipient | adjustThreshold | trustParity
+inductive Issue | reservedMatters | reviewCadence | auditor
   | courtQuestion | dissolution | deletion | necessity | payWord | shutdownPlan
   | signatureBasis | creatorAgency | trusteeIdentity | treasuryTitle | vendorTransfer | taxTreatment
   deriving Repr, DecidableEq
 def Issue.text : Issue → String
-  | .reservedMatters => "Which matters are reserved to the Director?"
+  | .reservedMatters => "Beyond Article II, which matters are reserved to the Director, and where does the ordinary course end?"
   | .reviewCadence => "When must review occur, and what does the Director see?"
   | .auditor => "Who chooses the auditor, and which records may it read?"
-  | .recipient => "Who receives excess funds and on what ownership terms?"
-  | .adjustThreshold => "Does the USD 10,000 threshold adjust?"
-  | .trustParity => "What matching overflow rule applies to the USD trust?"
   | .courtQuestion => "Which question is Word to present to Chancery?"
   | .dissolution => "Which earlier dissolution grounds carry over?"
   | .deletion => "Who may decide whether to honor a deletion request?"
@@ -27,8 +24,8 @@ def Issue.text : Issue → String
   | .treasuryTitle => "Who owns the treasury, gas and overflow holdings?"
   | .vendorTransfer => "Which planned vendor account transfers have occurred?"
   | .taxTreatment => "What supports the circular EIN and tax arrangement?"
-def issues : List Issue := [.reservedMatters,.reviewCadence,.auditor,.recipient,.adjustThreshold,
-  .trustParity,.courtQuestion,.dissolution,.deletion,.necessity,.payWord,.shutdownPlan,.signatureBasis,
+def issues : List Issue := [.reservedMatters,.reviewCadence,.auditor,
+  .courtQuestion,.dissolution,.deletion,.necessity,.payWord,.shutdownPlan,.signatureBasis,
   .creatorAgency,.trusteeIdentity,.treasuryTitle,.vendorTransfer,.taxTreatment]
 def Issue.unresolved (i : Issue) : Cond := .gap "Drafting docket" i.text
 end Charter

@@ -27,6 +27,7 @@ def main (args : List String) : IO Unit := do
       (management .launch .creator (motion _)).condition, basis .creator ++ spiritRows),
     ("One document names both companies", (management .launch .creator (motion _)).condition, creatorRows ++ spiritRows),
     ("Word receives service for Spirit", (necessaryTask .spirit .service 4).condition, serviceRows),
+    ("Manager A binds Spirit in the ordinary course", (managerBinds .spirit "A" 3).condition, managerRows),
     ("Trust payment to Word", (payWord "A" 25).condition, trustRows)] do
     let outcome := match condition.eval (records rows) view with
       | some true => "established"

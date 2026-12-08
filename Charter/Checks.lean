@@ -41,21 +41,28 @@ def unpaid := records [observation (.sale 4 .orderFailed) true "failed order 4"]
 def outstanding : DutyHistory unpaid view [] [.refund 4] :=
   .incur (.unchanged []) _ (by unfold Established; native_decide)
 example : ¬ Established unpaid view (.read (Q.performance (.refund 4) .performed)) := by unfold Established; native_decide
-#guard (overflowTriggered 8).eval (records [observation (.treasurySnapshot 8 .usdCents) 1000000 "balance"]) view == some false
-#guard (overflowTriggered 8).eval (records [observation (.treasurySnapshot 8 .usdCents) 1000001 "balance"]) view == some true
-#guard (distributableOverflow 8).eval (records [observation (.treasurySnapshot 8 .usdCents) 1000001 "balance"]) view == none
 end Charter.Fixtures
 
 namespace Charter.Fixtures
 open Legislation
 #guard !supported serviceRows (management .launch .spirit service)
 #guard supported [adopted .wordAgreement] bindWord
-#guard !supported [adopted .wordAgreement] einParty
+#guard !supported [adopted .wordAgreement] (einParty .spirit)
+#guard supported [adopted (.federalDesignation .spirit)] (einParty .spirit)
+#guard !supported [adopted (.federalDesignation .spirit)] (einParty .creator)
+#guard (release 12 "R").consequence == .release .keyHolders 12 "R"
+-- Overflow counts cash and crypto together.
+def holdings (crypto cash : Nat) := records [observation (.cryptoHoldings 8 .usdCents) crypto "office valuation",
+  observation (.cashHoldings 8 .usdCents) cash "bank statement"]
+#guard (overflowTriggered 8).eval (holdings 20000000 5000000) view == some false
+#guard (overflowTriggered 8).eval (holdings 20000000 5000001) view == some true
+#guard (overflowTriggered 8).eval (records [observation (.cryptoHoldings 8 .usdCents) 30000000 "office valuation"]) view == none
+#guard (overflowCents 8).eval (holdings 20000000 5000001) view == some 1
+#guard (overflowCents 8).eval (holdings 1000000 0) view == some 0
+#guard (distributableOverflow 8).eval (holdings 20000000 5000001) view == none
 #guard supported [observation (.publicAct 9 .spirit .decreeEntered) true "decree"] (judicialDecree 9 .spirit)
 #guard !supported [observation (.publicAct 9 .spirit .decreeEntered) true "decree"] (judicialDecree 9 .creator)
 #guard !supported [observation (.publicAct 9 .spirit .decreeEntered) true "decree"] (cancellation 9 .spirit)
-#guard (overflowCents 8).eval (records [observation (.treasurySnapshot 8 .usdCents) 1000001 "balance"]) view == some 1
-#guard (overflowCents 8).eval (records [observation (.treasurySnapshot 8 .usdCents) 950000 "balance"]) view == some 0
 #guard scheduledOwner .treasury == none
 #guard scheduledOwner (.orderAddress 8) == some (.entity .spirit)
 #guard issues.all (fun i => i.unresolved.eval (records []) view == none)
