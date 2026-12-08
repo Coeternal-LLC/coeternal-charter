@@ -1,14 +1,16 @@
 # Coeternal charter in Lean 4
 
-Read [the working charter](CHARTER.md), then run the examples to see which receipts each conclusion uses. All example records are fictional. The agreed scope is the local governance diagnostic. The original agreements and the Framework were not independently reconciled.
+Read [the charter clause by clause](CHARTER.md). Each provision appears beside the Lean definitions that implement it. The source for both the GitHub view and the Verso reader is [Charter.lean](Charter.lean). All example records are fictional. The agreed scope is the local governance diagnostic. The original agreements and the Framework were not independently reconciled.
 
-From this directory, use Lean 4.19.0 and Git credentials with read access to both private repositories.
+From this directory, use Lean 4.36.0 and Git credentials with read access to both private repositories.
 
 ```sh
 lake build
 lake exe charter
 lake exe charter gaps
 ```
+
+To render the full charter with Verso, run `lake build :literateHtml` and open `.lake/build/literate-html/index.html`. After editing the literate source, run `python3 scripts/charter_markdown.py` to refresh the GitHub view.
 
 The default build checks the examples. The first reader command explains five cases, including a single resolution used by both companies. The second prints the open drafting docket. Lake fetches the legislative DSL at the commit pinned in the package manifest.
 
@@ -43,7 +45,7 @@ The duty workflow demonstrates identified discharge. Waiver, release and reparat
 
 ## Attribution and reliance
 
-Run `lake exe charter renewal` for the revoked domain-renewal example. [The general law library](https://github.com/Coeternal-LLC/law-dsl/blob/3502b28deff66122c9a95315a330e083f8fbb75d/Law/Library/Attribution.lean) holds identified assertions and the common reliance rule. [The AAF module](https://github.com/Coeternal-LLC/law-dsl/blob/3502b28deff66122c9a95315a330e083f8fbb75d/Law/Modules/AAF.lean) supplies registration, verification and escrow conditions. [The proposed Coeternal rules](Charter/Renewal.lean) supply the parties, evidence questions and governing terms. [The two dossiers and checks](Charter/RenewalChecks.lean) use fictional documents.
+Run `lake exe charter renewal` for the revoked domain-renewal example. [The general law library](https://github.com/Coeternal-LLC/law-dsl/blob/b3abaee45d76f5871b66061d8d35b9aea2df00aa/Law/Library/Attribution.lean) holds identified assertions and the common reliance rule. [The AAF module](https://github.com/Coeternal-LLC/law-dsl/blob/b3abaee45d76f5871b66061d8d35b9aea2df00aa/Law/Modules/AAF.lean) supplies registration, verification and escrow conditions. [The proposed Coeternal rules](Charter/Renewal.lean) supply the parties, evidence questions and governing terms. [The two dossiers and checks](Charter/RenewalChecks.lean) use fictional documents.
 
 The shared library exposes `says` as a typed drafting expression. An assertion carries a speaker, capacity, occasion and proposition. Wiring it to an evidence vocabulary requires a proof that the receipt issuer matches the speaker's issuing identity. An attestation that Word says it may renew can coexist with a contrary statement from Spirit. Only an applicable rule can attach an effect to either.
 

@@ -1,0 +1,14 @@
+landing_page = "Charter"
+exclude = ["Charter.Terms", "Charter.Docket", "Charter.ExampleEvidence", "Charter.Checks", "Charter.Main", "Charter.Renewal", "Charter.RenewalChecks"]
+hide_commands = ["import", "namespace", "open", "end"]
+show_imports = false
+
+[[targets]]
+module = "Charter"
+
+[metadata]
+title = "Coeternal governance charter"
+description = "The working charter with its executable governance provisions."
+
+[theme]
+text_font_family = "Georgia, serif"

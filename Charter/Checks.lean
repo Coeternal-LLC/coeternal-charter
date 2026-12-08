@@ -3,16 +3,9 @@ import Charter
 namespace Charter.Fixtures
 open Legislation
 
-def view : View Unit := ⟨(), ⟨20⟩, ⟨20⟩⟩
--- Only evidence terms are admissible here. A named conclusion is a Formula, not a Q.
-def observation (q : Q) (value : (Q.ty q).Value) (doc : String) : Entry Q Unit :=
-  attest none q ⟨rfl, value, doc, ⟨10⟩, ⟨10⟩, none, ()⟩
-def adopted (i : Instrument) := observation (.instrument i .executedText) true "illustrative executed instrument"
-def handover := observation (.handover .signedTransferDelivered) true "illustrative transfer"
 def motion (c : Principal) : Motion c := ⟨17, .appointSuccessor "candidate A"⟩
 def decision (c : Principal) := observation (.decision c (motion c) .directorResolved) true "joint resolution 17"
 def signature (c : Principal) := observation (.signature c (motion c) .officeSignedRecord) true "joint resolution 17"
-def basis (c : Principal) := [adopted (.agreement c .launch), adopted (.recognition c), adopted .directorCharter, handover]
 def supported (rows : List (Entry Q Unit)) (n : Norm) :=
   (n.apply? (records rows) view).isSome
 
@@ -33,15 +26,6 @@ def serviceRows := basis .spirit ++ [adopted .agency,
   observation (.signature .spirit service .officeSignedRecord) true "service resolution"]
 #guard !supported serviceRows (necessaryTask .spirit .service 4)
 
-def changeRows := basis .spirit ++ [adopted .agency,
-  observation (.approval (.code "a") .signedApproval) true "signed approval for a",
-  observation (.delay .windowLength) 5 "illustrative agreement schedule",
-  observation (.publication (.code "b") .publishedAt) 15 "publication for b"]
-#guard (clearedChange (.code "a")).eval (records changeRows) view == none
-#guard (clearedChange (.code "a")).eval (records (observation (.publication (.code "a") .publishedAt)
-  15 "publication for a" :: changeRows)) view == some true
-#guard (clearedChange (.code "a")).eval (records (observation (.publication (.code "a") .publishedAt)
-  16 "later publication for a" :: changeRows)) view == some false
 def trustRows := [adopted .trust, observation (.incumbency "A" .wordManager) true "manager register"]
 #guard supported trustRows (trustee "A")
 #guard !supported trustRows (trustee "B")
