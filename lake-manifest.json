@@ -1,0 +1,15 @@
+{"version": "1.1.0",
+ "packagesDir": ".lake/packages",
+ "packages":
+ [{"url": "https://github.com/Coeternal-LLC/law-dsl.git",
+   "type": "git",
+   "subDir": null,
+   "scope": "",
+   "rev": "3502b28deff66122c9a95315a330e083f8fbb75d",
+   "name": "Legislation",
+   "manifestFile": "lake-manifest.json",
+   "inputRev": "3502b28deff66122c9a95315a330e083f8fbb75d",
+   "inherited": false,
+   "configFile": "lakefile.lean"}],
+ "name": "CoeternalCharter",
+ "lakeDir": ".lake"}
