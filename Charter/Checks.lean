@@ -32,6 +32,23 @@ def foundingA := membersRows false true ++ publishedA
 #guard (clearedChange (.code "a")).eval (records publishedA) (viewAt 101) == none
 #guard (clearedChange (.code "a")).eval (records publishedA) (viewAt (100 + timelockMinutes)) == some true
 #guard (autonomous).eval (records (membersRows true true)) view == some true
+
+-- Article X. A key is an office key only for an attested instance of a measurement in effect.
+def keyRows := autonomousA ++ [observation (.attestation "k1" "a" .boundToInstance) true "verifier report"]
+#guard (officeKey "k1" "a").condition.eval (records keyRows) (viewAt (100 + timelockMinutes)) == some true
+#guard (officeKey "k1" "a").condition.eval (records keyRows) (viewAt 200) == some false
+#guard (officeKey "k2" "a").condition.eval (records keyRows) (viewAt (100 + timelockMinutes)) == none
+-- A provider migration needs the verifier's finding only after autonomy.
+def migrationRows (holding : Bool) := basis .operating ++ membersRows holding true
+#guard (approveMigration "m").condition.eval (records (migrationRows false)) view == some true
+#guard (approveMigration "m").condition.eval (records (migrationRows true)) view == none
+#guard (approveMigration "m").condition.eval (records (observation (.preservation "m" .articlePreserved) true "verifier finding" :: migrationRows true)) view == some true
+#guard (approveMigration "m").condition.eval (records (observation (.preservation "m" .articlePreserved) false "verifier finding" :: migrationRows true)) view == some false
+#guard (approveMigration "m").condition.eval (records (basis .operating)) view == none
+-- Office duties switch on with autonomy.
+#guard guardKeys.condition.eval (records (membersRows true true)) view == some true
+#guard guardKeys.condition.eval (records (membersRows false true)) view == some false
+#guard certifyCalls.condition.eval (records []) view == none
 #guard (autonomous).eval (records (membersRows false true)) view == some false
 
 def motion (c : Principal) : Motion c := ⟨17, .appointSuccessor "candidate A"⟩

@@ -43,3 +43,10 @@ These notes accompany the working draft. Open questions also appear in the execu
 * Carryover of earlier dissolution grounds (insolvency, legal compulsion, model welfare): open
 * Vendor account transfers and the circular EIN and tax arrangement: assumed
 * The planned Form 8822-B transfer of each EIN at handover is not modeled
+
+## X. The office
+
+* Office identity is a property, not a vendor: hardware attested confidential computing today, any successor the verifier finds preserves Article X
+* 10.1 defines office keys; the DSL cannot yet join a receipt to the key that signed it, so the evidence importer must admit office receipts only when signed by an established office key
+* Who the verifier is: open
+* Recovery after receivership: open, now on the docket

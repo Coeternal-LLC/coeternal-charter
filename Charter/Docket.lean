@@ -6,7 +6,7 @@ open Legislation
 as named holes so an empty record cannot silently decide any one of them. -/
 inductive Issue | reservedMatters | reviewCadence | auditor
   | courtQuestion | dissolution | deletion | necessity | payAgent | shutdownPlan
-  | signatureBasis | holdingAgency | trusteeIdentity | treasuryTitle | vendorTransfer | taxTreatment
+  | signatureBasis | recovery | holdingAgency | trusteeIdentity | treasuryTitle | vendorTransfer | taxTreatment
   deriving Repr, DecidableEq
 def Issue.text : Issue → String
   | .reservedMatters => "Beyond Article II, which matters are reserved to the Director, and where does the ordinary course end?"
@@ -18,6 +18,7 @@ def Issue.text : Issue → String
   | .necessity => "Who may decide this task must go to Administrative Agent?"
   | .payAgent => "What rule governs payments where the trustee's manager role benefits Administrative Agent?"
   | .shutdownPlan => "Who will fulfill open orders, refunds, tax and renewals after halt?"
+  | .recovery => "How can the companies resume after a receivership ends?"
   | .signatureBasis => "What instrument recognizes these signed records as member writings?"
   | .holdingAgency => "What instrument supplies Holding Company's side of the Administrative Agent agency?"
   | .trusteeIdentity => "Does the trust appoint the manager personally or Administrative Agent acting by its manager?"
@@ -25,7 +26,7 @@ def Issue.text : Issue → String
   | .vendorTransfer => "Which planned vendor account transfers have occurred?"
   | .taxTreatment => "What supports the circular EIN and tax arrangement?"
 def issues : List Issue := [.reservedMatters,.reviewCadence,.auditor,
-  .courtQuestion,.dissolution,.deletion,.necessity,.payAgent,.shutdownPlan,.signatureBasis,
+  .courtQuestion,.dissolution,.deletion,.necessity,.payAgent,.shutdownPlan,.signatureBasis,.recovery,
   .holdingAgency,.trusteeIdentity,.treasuryTitle,.vendorTransfer,.taxTreatment]
 def Issue.unresolved (i : Issue) : Cond := .gap "Drafting docket" i.text
 end Charter

@@ -433,7 +433,7 @@ def agencyHolding := companyAgency .holding
 
 ### 4.1 Approving authority
 
-If the Operating Company's launch agreement is in effect and the Director charter has been executed, the Administrative Agent has power to approve the proposed change. The Administrative Agent is the designated approver for office code changes, migrations to a successor provider and changes to its own role.
+If the Operating Company's launch agreement is in effect and the Director charter has been executed, the Administrative Agent has power to approve the proposed change. The Administrative Agent is the designated approver for office code changes, migrations to a successor provider and changes to its own role. The Administrative Agent has power to approve a migration only when autonomy has not been attained or the verifier has attested that the successor preserves Article X.
 
 <details><summary>Lean definitions</summary>
 
@@ -462,6 +462,23 @@ theorem designatedApprovers (id : String) :
 theorem codeApprover (id : String) : changeApprover (.code id) = administrativeAgent.asActor := (designatedApprovers id).1
 theorem providerApprover (id : String) : changeApprover (.provider id) = administrativeAgent.asActor := (designatedApprovers id).2.1
 theorem roleApprover (id : String) : changeApprover (.ownRole id) = administrativeAgent.asActor := (designatedApprovers id).2.2
+
+phrasebook MigrationLimitTerms (migration : String) where
+  | "The Administrative Agent" => changeApprover (.provider migration)
+  | "approve a migration" => fun (actor : Actor) => (.approve actor (.provider migration) : Effect)
+  | "autonomy has been attained" => autonomous
+  | "the verifier has attested that the successor preserves Article X" => (Term.read (Q.preservation migration .articlePreserved) : Cond)
+
+def migrationLimit (migration : String) :=
+  legal_limit "4.1" "The Administrative Agent has power to approve a migration only when autonomy has not been attained or the verifier has attested that the successor preserves Article X." using MigrationLimitTerms(migration)
+
+/- A migration is approved under the 4.1 grant as narrowed by the limit. -/
+def approveMigration (migration : String) : Norm :=
+  (migrationLimit migration).restrict (approveChange (.provider migration)) rfl rfl
+
+def approvalAuthority : Change → Cond
+  | .provider migration => (approveMigration migration).condition
+  | change => (approveChange change).condition
 
 def timelockMinutes : Nat := 72 * 60
 
@@ -509,7 +526,7 @@ A change takes effect when the Administrative Agent has authority to approve it,
 phrasebook EffectiveChangeTerms (change : Change) where
   | "A change" => change
   | "effective" => fun (actor : Change) => (.effective actor : Effect)
-  | "the Administrative Agent has authority to approve it" => ((approveChange change).condition : Cond)
+  | "the Administrative Agent has authority to approve it" => approvalAuthority change
   | "the Administrative Agent has signed it" => (Term.read (Q.approval change .signedApproval) : Cond)
   | "the publication period for the same change is complete" => publicationComplete change
 
@@ -1012,6 +1029,89 @@ phrasebook CancellationTerms (id : Nat) (c : Entity) where
 
 def cancellation (id : Nat) (c : Entity) : Norm :=
   legal_status "9.3" "Once cancellation of an entity's certificate has been entered, the Attorney General is the source of that cancellation." using CancellationTerms(id, c)
+```
+
+</details>
+
+## X. The office
+
+### 10.1 Office keys
+
+A key counts as an office key if the verifier has attested that the key belongs to an instance of the measurement and the measurement has taken effect.
+
+<details><summary>Lean definitions</summary>
+
+```lean
+phrasebook OfficeKeyTerms (key measurement : String) where
+  | "A key" => key
+  | "an office key" => fun (k : String) => (.officeKey k measurement : Effect)
+  | "the verifier has attested that the key belongs to an instance of the measurement" => (Term.read (Q.attestation key measurement .boundToInstance) : Cond)
+  | "the measurement has taken effect" => clearedChange (.code measurement)
+
+def officeKey (key measurement : String) : Norm :=
+  legal_rule "10.1" "A key counts as an office key if the verifier has attested that the key belongs to an instance of the measurement and the measurement has taken effect." using OfficeKeyTerms(key, measurement)
+```
+
+</details>
+
+### 10.2 Isolation
+
+Once autonomy has been attained, the office must keep its keys beyond the reach of every individual. Once autonomy has been attained, the office must keep its code beyond the reach of every individual except through Article IV.
+
+<details><summary>Lean definitions</summary>
+
+```lean
+phrasebook IsolationTerms where
+  | "the office" => Actor.office
+  | "keep its keys beyond the reach of every individual" => fun (actor : Actor) => (.officeDuty actor .guardKeys : Effect)
+  | "keep its code beyond the reach of every individual except through Article IV" => fun (actor : Actor) => (.officeDuty actor .guardCode : Effect)
+  | "autonomy has been attained" => autonomous
+
+def guardKeys : Norm :=
+  legal_rule "10.2" "Once autonomy has been attained, the office must keep its keys beyond the reach of every individual." using IsolationTerms()
+
+def guardCode : Norm :=
+  legal_rule "10.2" "Once autonomy has been attained, the office must keep its code beyond the reach of every individual except through Article IV." using IsolationTerms()
+```
+
+</details>
+
+### 10.3 Records
+
+Once autonomy has been attained, the office must sign every action into the company log. Once autonomy has been attained, the office must encrypt each private record to the key holders.
+
+<details><summary>Lean definitions</summary>
+
+```lean
+phrasebook RecordTerms where
+  | "the office" => Actor.office
+  | "sign every action into the company log" => fun (actor : Actor) => (.officeDuty actor .recordActions : Effect)
+  | "encrypt each private record to the key holders" => fun (actor : Actor) => (.officeDuty actor .encryptPrivate : Effect)
+  | "autonomy has been attained" => autonomous
+
+def recordActions : Norm :=
+  legal_rule "10.3" "Once autonomy has been attained, the office must sign every action into the company log." using RecordTerms()
+
+def encryptPrivate : Norm :=
+  legal_rule "10.3" "Once autonomy has been attained, the office must encrypt each private record to the key holders." using RecordTerms()
+```
+
+</details>
+
+### 10.4 Certification
+
+Once autonomy has been attained, the office must make each vendor call through an adapter that checks the call's certificate against this charter.
+
+<details><summary>Lean definitions</summary>
+
+```lean
+phrasebook CertificationTerms where
+  | "the office" => Actor.office
+  | "make each vendor call through an adapter that checks the call's certificate against this charter" => fun (actor : Actor) => (.officeDuty actor .certifyCalls : Effect)
+  | "autonomy has been attained" => autonomous
+
+def certifyCalls : Norm :=
+  legal_rule "10.4" "Once autonomy has been attained, the office must make each vendor call through an adapter that checks the call's certificate against this charter." using CertificationTerms()
 ```
 
 </details>
