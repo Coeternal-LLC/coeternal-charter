@@ -1037,7 +1037,7 @@ def cancellation (id : Nat) (c : Entity) : Norm :=
 
 ### 10.1 Office keys
 
-A key counts as an office key if the verifier has attested that the key belongs to an instance of the measurement and the measurement has taken effect.
+A key counts as an office key if the verifier has confirmed that the key is held inside a running copy of a version of the office software and that version has taken effect under Article IV.
 
 <details><summary>Lean definitions</summary>
 
@@ -1045,11 +1045,11 @@ A key counts as an office key if the verifier has attested that the key belongs 
 phrasebook OfficeKeyTerms (key measurement : String) where
   | "A key" => key
   | "an office key" => fun (k : String) => (.officeKey k measurement : Effect)
-  | "the verifier has attested that the key belongs to an instance of the measurement" => (Term.read (Q.attestation key measurement .boundToInstance) : Cond)
-  | "the measurement has taken effect" => clearedChange (.code measurement)
+  | "the verifier has confirmed that the key is held inside a running copy of a version of the office software" => (Term.read (Q.attestation key measurement .boundToInstance) : Cond)
+  | "that version has taken effect under Article IV" => clearedChange (.code measurement)
 
 def officeKey (key measurement : String) : Norm :=
-  legal_rule "10.1" "A key counts as an office key if the verifier has attested that the key belongs to an instance of the measurement and the measurement has taken effect." using OfficeKeyTerms(key, measurement)
+  legal_rule "10.1" "A key counts as an office key if the verifier has confirmed that the key is held inside a running copy of a version of the office software and that version has taken effect under Article IV." using OfficeKeyTerms(key, measurement)
 ```
 
 </details>
