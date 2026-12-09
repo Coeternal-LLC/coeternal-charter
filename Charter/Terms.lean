@@ -8,6 +8,14 @@ inductive Entity | holding | operating | agentCompany deriving Repr, DecidableEq
 inductive Edition | current | launch deriving Repr, DecidableEq
 inductive Actor | founder | holding | operating | agentCompany | memberProcedure | director | manager (name : String)
   | office | keyHolders | chancery | attorneyGeneral | receiver (name : String) deriving Repr, DecidableEq
+/-- The same designated entity appears as a payee, an actor and a property owner. -/
+def administrativeAgent : Entity := .agentCompany
+
+def Entity.asActor : Entity → Actor
+  | .holding => .holding
+  | .operating => .operating
+  | .agentCompany => .agentCompany
+
 inductive Task | service | domain | drive | gitOrg | inference | signCode deriving Repr, DecidableEq
 inductive Business (c : Principal)
   | bind | amendAgreement | dissolve | delegate (task : Task)

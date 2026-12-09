@@ -89,7 +89,7 @@ open Legislation
 
 -- Altering the connective, payee, force, or payment identity breaks these witnesses.
 example (person : String) (amount : Nat) :
-    (payAgent person amount).condition = .both (trustee person).condition Issue.payAgent.unresolved := rfl
+    (payAgent person amount).condition = .both (trustee person).condition (conflictAuthority .trust amount) := rfl
 example (person : String) (amount : Nat) :
     (payAgent person amount).consequence = .trustPayment person .agentCompany amount := rfl
 example (person : String) (amount : Nat) : (payAgent person amount).force = .may := rfl

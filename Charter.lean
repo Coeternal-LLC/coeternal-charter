@@ -338,7 +338,7 @@ The Administrative Agent has power to perform the delegated task for the company
 -/
 
 phrasebook NecessaryTaskTerms (c : Principal) (task : Task) (serial : Nat) where
-  | "The Administrative Agent" => Entity.agentCompany
+  | "The Administrative Agent" => administrativeAgent
   | "perform the delegated task for the company" => fun (actor : Entity) => (.actAsAgent actor c ⟨serial, .delegate task⟩ : Effect)
   | "the member has authorized the identified task under the Director procedure" => ((management .launch c ⟨serial, .delegate task⟩).condition : Cond)
 
@@ -377,7 +377,7 @@ def agencyHolding : Norm :=
 The Administrative Agent has power to approve the proposed change when the Operating Company launch agreement is in effect and the Director charter has been executed. The designated approver of an office code change is the Administrative Agent. The designated approver of a migration to a successor provider is the Administrative Agent. The designated approver of a change to the role of the Administrative Agent is the Administrative Agent.
 -/
 
-def changeApprover (_ : Change) : Actor := .agentCompany
+def changeApprover (_ : Change) : Actor := administrativeAgent.asActor
 
 phrasebook ApproveChangeTerms (change : Change) where
   | "The Administrative Agent" => changeApprover change
@@ -390,21 +390,21 @@ def approveChange (change : Change) : Norm :=
 
 phrasebook CodeApproverTerms (id : String) where
   | "The designated approver of an office code change" => changeApprover (.code id)
-  | "the Administrative Agent" => Actor.agentCompany
+  | "the Administrative Agent" => administrativeAgent.asActor
 
 theorem codeApprover (id : String) :
   legal_fact "The designated approver of an office code change is the Administrative Agent." using CodeApproverTerms(id) := rfl
 
 phrasebook ProviderApproverTerms (id : String) where
   | "The designated approver of a migration to a successor provider" => changeApprover (.provider id)
-  | "the Administrative Agent" => Actor.agentCompany
+  | "the Administrative Agent" => administrativeAgent.asActor
 
 theorem providerApprover (id : String) :
   legal_fact "The designated approver of a migration to a successor provider is the Administrative Agent." using ProviderApproverTerms(id) := rfl
 
 phrasebook RoleApproverTerms (id : String) where
   | "The designated approver of a change to the role of the Administrative Agent" => changeApprover (.ownRole id)
-  | "the Administrative Agent" => Actor.agentCompany
+  | "the Administrative Agent" => administrativeAgent.asActor
 
 theorem roleApprover (id : String) :
   legal_fact "The designated approver of a change to the role of the Administrative Agent is the Administrative Agent." using RoleApproverTerms(id) := rfl
@@ -476,17 +476,30 @@ def trustee (person : String) : Norm :=
 The trustee may pay the Administrative Agent when the trust instrument authorizes the conflicted payment. The trustee may pay the Administrative Agent only when the trustee holds office.
 -/
 
-phrasebook PayAgentTerms (person : String) (payment : Nat) where
-  | "The trustee" => person
-  | "pay the Administrative Agent" => fun (actor : String) => (.trustPayment actor .agentCompany payment : Effect)
-  | "the trustee holds office" => ((trustee person).condition : Cond)
-  | "the trust instrument authorizes the conflicted payment" => (Issue.payAgent.unresolved : Cond)
+/-- Names the person whose incumbency must be established under clause 5.2. -/
+structure TrusteeReference where
+  person : String
+
+phrasebook TrustNouns (person : String) (payment : Nat) where
+  | "the trustee" => TrusteeReference.mk person
+  | "the Administrative Agent" => administrativeAgent
+  | "the trust instrument" => Instrument.trust
+  | "the conflicted payment" => payment
+
+def conflictAuthority (instrument : Instrument) (payment : Nat) : Cond :=
+  .named "5.3" s!"{display instrument}, payment {payment}" Issue.payAgent.unresolved
+
+phrasebook TrustVerbs (person : String) (payment : Nat) where
+  | "pay" => fun (payer : TrusteeReference) (payee : Entity) =>
+      Effect.trustPayment payer.person payee payment
+  | "holds office" => fun (holder : TrusteeReference) => (trustee holder.person).condition
+  | "authorizes" => conflictAuthority
 
 def instrumentPayment (person : String) (payment : Nat) : Norm :=
-  legal_rule "5.3" "The trustee may pay the Administrative Agent when the trust instrument authorizes the conflicted payment." using PayAgentTerms(person, payment)
+  legal_rule "5.3" "The trustee may pay the Administrative Agent when the trust instrument authorizes the conflicted payment." composing TrustNouns with TrustVerbs(person, payment)
 
 def trusteePaymentLimit (person : String) (payment : Nat) : LegalEnglish.Limit Q Effect :=
-  legal_limit "5.3" "The trustee may pay the Administrative Agent only when the trustee holds office." using PayAgentTerms(person, payment)
+  legal_limit "5.3" "The trustee may pay the Administrative Agent only when the trustee holds office." composing TrustNouns with TrustVerbs(person, payment)
 
 def payAgent (person : String) (payment : Nat) : Norm :=
   (trusteePaymentLimit person payment).restrict (instrumentPayment person payment) rfl rfl
@@ -635,7 +648,7 @@ def annualTaxDuty (e : Entity) (year : Nat) : Norm :=
   legal_rule "7.2" "The Holding Company shall pay the annual Delaware tax for the entity when the annual tax is due for the entity." using AnnualTaxDutyTerms(e, year)
 
 phrasebook RenewalDutyTerms (e : Entity) (year : Nat) where
-  | "The Administrative Agent" => Entity.agentCompany
+  | "The Administrative Agent" => administrativeAgent
   | "renew the registered agent for the entity" => fun (actor : Entity) => (.perform actor (.renewal e year) : Effect)
   | "the renewal is due for the entity" => (Term.read (Q.calendar e year .agentRenewalDue) : Cond)
 
@@ -695,7 +708,7 @@ The recorded owner of an order address is the Operating Company. The recorded ow
 def scheduledOwner : Asset → Option Owner
   | .orderAddress _ | .operatingWallet => some (.entity .operating)
   | .holdingWallet => some (.entity .holding)
-  | .agentCompanyUSD => some (.entity .agentCompany)
+  | .agentCompanyUSD => some (.entity administrativeAgent)
   | .trustUSD => some .trust
   | .treasury | .overflow | .gas => none
 
@@ -722,7 +735,7 @@ theorem holdingTitle :
 
 phrasebook AgentTitleTerms where
   | "The recorded owner of the administrative dollar account" => scheduledOwner .agentCompanyUSD
-  | "the Administrative Agent" => (some (.entity .agentCompany) : Option Owner)
+  | "the Administrative Agent" => (some (.entity administrativeAgent) : Option Owner)
 
 theorem agentTitle :
   legal_fact "The recorded owner of the administrative dollar account is the Administrative Agent." using AgentTitleTerms() := rfl
