@@ -1,7 +1,23 @@
 import Charter.RenewalChecks
 import Charter
+import Charter.ExampleEvidence
 namespace Charter.Fixtures
 open Legislation
+
+def managerRows := basis .operating ++ [observation (.hiredManager .operating "A" .retained) true "office register, minute 10"]
+def replaced := observationAt 25 (.hiredManager .operating "A" .retained) false "office register, replacement"
+#guard ((managerBinds .operating "A" 3).condition.eval (records managerRows) (viewAt 20)) == some true
+#guard ((managerBinds .operating "A" 3).condition.eval (records (replaced :: managerRows)) (viewAt 30)) == some false
+#guard ((managerBinds .holding "A" 3).condition.eval (records managerRows) (viewAt 20)) == none
+
+
+def changeRows := basis .operating ++ [
+  observation (.approval (.code "a") .signedApproval) true "signed approval for a",
+  observation (.publication (.code "b") .publishedAt) 100 "publication for b"]
+def publishedA := observation (.publication (.code "a") .publishedAt) 100 "publication for a" :: changeRows
+#guard (clearedChange (.code "a")).eval (records changeRows) (viewAt 5000) == none
+#guard (clearedChange (.code "a")).eval (records publishedA) (viewAt (100 + timelockMinutes - 1)) == some false
+#guard (clearedChange (.code "a")).eval (records publishedA) (viewAt (100 + timelockMinutes)) == some true
 
 def motion (c : Principal) : Motion c := ⟨17, .appointSuccessor "candidate A"⟩
 def decision (c : Principal) := observation (.decision c (motion c) .directorResolved) true "joint resolution 17"
@@ -9,27 +25,27 @@ def signature (c : Principal) := observation (.signature c (motion c) .officeSig
 def supported (rows : List (Entry Q Unit)) (n : Norm) :=
   (n.apply? (records rows) view).isSome
 
-#guard (management .current .creator ⟨2,.bind⟩).consequence == .exercise .rachel .creator ⟨2,.bind⟩
-#guard supported [adopted (.agreement .creator .current)] (management .current .creator ⟨2,.bind⟩)
-#guard !supported [adopted (.agreement .creator .current)] (management .current .creator (motion _))
+#guard (management .current .holding ⟨2,.bind⟩).consequence == .exercise .founder .holding ⟨2,.bind⟩
+#guard supported [adopted (.agreement .holding .current)] (management .current .holding ⟨2,.bind⟩)
+#guard !supported [adopted (.agreement .holding .current)] (management .current .holding (motion _))
 
-def spiritRows := basis .spirit ++ [signature .spirit, decision .spirit]
-def creatorRows := basis .creator ++ [signature .creator, decision .creator]
-#guard supported spiritRows (management .launch .spirit (motion _))
-#guard !supported (basis .creator ++ spiritRows) (management .launch .creator (motion _))
-#guard supported (creatorRows ++ spiritRows) (management .launch .creator (motion _))
-#guard !supported spiritRows (management .launch .spirit ⟨18, .appointSuccessor "candidate A"⟩)
-#guard !supported spiritRows (management .launch .spirit ⟨17, .appointSuccessor "candidate B"⟩)
-def service : Motion .spirit := ⟨4,.delegate .service⟩
-def serviceRows := basis .spirit ++ [adopted .agency,
-  observation (.decision .spirit service .directorResolved) true "service resolution",
-  observation (.signature .spirit service .officeSignedRecord) true "service resolution"]
-#guard !supported serviceRows (necessaryTask .spirit .service 4)
+def operatingRows := basis .operating ++ [signature .operating, decision .operating]
+def holdingRows := basis .holding ++ [signature .holding, decision .holding]
+#guard supported operatingRows (management .launch .operating (motion _))
+#guard !supported (basis .holding ++ operatingRows) (management .launch .holding (motion _))
+#guard supported (holdingRows ++ operatingRows) (management .launch .holding (motion _))
+#guard !supported operatingRows (management .launch .operating ⟨18, .appointSuccessor "candidate A"⟩)
+#guard !supported operatingRows (management .launch .operating ⟨17, .appointSuccessor "candidate B"⟩)
+def service : Motion .operating := ⟨4,.delegate .service⟩
+def serviceRows := basis .operating ++ [adopted .agency,
+  observation (.decision .operating service .directorResolved) true "service resolution",
+  observation (.signature .operating service .officeSignedRecord) true "service resolution"]
+#guard !supported serviceRows (necessaryTask .operating .service 4)
 
-def trustRows := [adopted .trust, observation (.incumbency "A" .wordManager) true "manager register"]
+def trustRows := [adopted .trust, observation (.incumbency "A" .agentCompanyManager) true "manager register"]
 #guard supported trustRows (trustee "A")
 #guard !supported trustRows (trustee "B")
-#guard !supported trustRows (payWord "A" 25)
+#guard !supported trustRows (payAgent "A" 25)
 def courtRows := [adopted .haltProtocol, observation (.order 12 "R" .haltAndDeliver) true "order 12",
   observation (.access 12 1 "R" "record A" .recordRequested) true "request 1"]
 #guard supported courtRows (privateRecord 12 1 "R" "record A")
@@ -45,11 +61,11 @@ end Charter.Fixtures
 
 namespace Charter.Fixtures
 open Legislation
-#guard !supported serviceRows (management .launch .spirit service)
-#guard supported [adopted .wordAgreement] bindWord
-#guard !supported [adopted .wordAgreement] (einParty .spirit)
-#guard supported [adopted (.federalDesignation .spirit)] (einParty .spirit)
-#guard !supported [adopted (.federalDesignation .spirit)] (einParty .creator)
+#guard !supported serviceRows (management .launch .operating service)
+#guard supported [adopted .agentCompanyAgreement] bindAgent
+#guard !supported [adopted .agentCompanyAgreement] (einParty .operating)
+#guard supported [adopted (.federalDesignation .operating)] (einParty .operating)
+#guard !supported [adopted (.federalDesignation .operating)] (einParty .holding)
 #guard (release 12 "R").consequence == .release .keyHolders 12 "R"
 -- Overflow counts cash and crypto together.
 def holdings (crypto cash : Nat) := records [observation (.cryptoHoldings 8 .usdCents) crypto "office valuation",
@@ -60,10 +76,29 @@ def holdings (crypto cash : Nat) := records [observation (.cryptoHoldings 8 .usd
 #guard (overflowCents 8).eval (holdings 20000000 5000001) view == some 1
 #guard (overflowCents 8).eval (holdings 1000000 0) view == some 0
 #guard (distributableOverflow 8).eval (holdings 20000000 5000001) view == none
-#guard supported [observation (.publicAct 9 .spirit .decreeEntered) true "decree"] (judicialDecree 9 .spirit)
-#guard !supported [observation (.publicAct 9 .spirit .decreeEntered) true "decree"] (judicialDecree 9 .creator)
-#guard !supported [observation (.publicAct 9 .spirit .decreeEntered) true "decree"] (cancellation 9 .spirit)
+#guard supported [observation (.publicAct 9 .operating .decreeEntered) true "decree"] (judicialDecree 9 .operating)
+#guard !supported [observation (.publicAct 9 .operating .decreeEntered) true "decree"] (judicialDecree 9 .holding)
+#guard !supported [observation (.publicAct 9 .operating .decreeEntered) true "decree"] (cancellation 9 .operating)
 #guard scheduledOwner .treasury == none
-#guard scheduledOwner (.orderAddress 8) == some (.entity .spirit)
+#guard scheduledOwner (.orderAddress 8) == some (.entity .operating)
 #guard issues.all (fun i => i.unresolved.eval (records []) view == none)
+end Charter.Fixtures
+
+namespace Charter.Fixtures
+open Legislation
+
+-- Altering the connective, payee, force, or payment identity breaks these witnesses.
+example (person : String) (amount : Nat) :
+    (payAgent person amount).condition = .both (trustee person).condition Issue.payAgent.unresolved := rfl
+example (person : String) (amount : Nat) :
+    (payAgent person amount).consequence = .trustPayment person .agentCompany amount := rfl
+example (person : String) (amount : Nat) : (payAgent person amount).force = .may := rfl
+#guard (payAgent "A" 25).condition.eval (records trustRows) view == none
+#guard (managerControl .operating "A").force == .mustNot
+#guard (necessaryIntermediary .domain ⟨false, false, false⟩).condition.eval (records []) view == some false
+#guard (necessaryIntermediary .signCode ⟨false, false, false⟩).condition.eval (records []) view == some true
+#guard (necessaryIntermediary .domain ⟨true, false, true⟩).condition.eval (records []) view == some true
+#guard (allocationAmount (overflowAllocation 8).consequence).bind
+  (fun amount => amount.eval (holdings 20000000 5000001) view) == some 1
+
 end Charter.Fixtures

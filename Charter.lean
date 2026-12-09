@@ -1,83 +1,207 @@
 import Charter.Docket
-import Charter.ExampleEvidence
 import Law.Core.Governance
-
-/-!
-# Coeternal governance charter
-Working draft · 8 December 2026
-
-This charter governs Coeternal Creator LLC and Coeternal Spirit LLC. It also sets out what Coeternal Word LLC and the USD trust do for them. Each clause is followed by the Lean definition that carries it out.
-
-A rule takes effect only when the evidence it names is on record. A question this charter has not yet decided blocks the rule that depends on it; it never defaults either way. `lake exe charter gaps` lists those questions.
-
-The charter has two editions.
-
-* **Current.** Things as they stand: Rachel is Creator's member, and Creator is Spirit's member.
-* **Launch.** After the handover: each company is member managed and acts by the procedure in this charter.
-
-Drafting notes
-* Transcribed from the local diagnostic `coeternal-charter-ts/src/model.ts`, built from the placeholder agreements, the Framework and later decisions
-* Executed copies of the instruments named here are still needed before any real effect can be shown
--/
+import Law.Modules.LegalEnglish
 
 namespace Charter
 open Legislation
 
-/-!
-## I. Members
-
-**1.1** In the current edition, Rachel acts for Creator and Creator acts for Spirit. Each may bind its company, amend its agreement and dissolve it. Only Rachel may transfer the interest in Creator.
--/
-
-def currentHolder : Principal → Actor | .creator => .rachel | .spirit => .creator
 
 /-!
-**1.2** In the launch edition, each company acts by the procedure in this charter once its launch agreement is executed and the handover is delivered. Creator and Spirit each act under their own agreement.
+# Governance charter
+Working draft · 8 December 2026
 
-**1.3** One resolution may act for both companies if it identifies each company's part.
-
-Drafting notes
-* Current agreement sections: 2.1 to 2.3 representation, 3.6 dissolution, 3.7 amendment, Creator 3.3 transfer
+This charter governs the Holding Company and the Operating Company. The Administrative Agent is a separate entity. The [designation schedule](https://github.com/Coeternal-LLC/coeternal-charter/blob/main/docs/Designation%20schedule.md) identifies the three entities and the Founding Member. In clauses 7.2 and 9.2, “the entity” means each of the three entities separately. The current edition governs before handover. The launch edition governs upon execution and delivery under clause 1.2.
 -/
+
+/-!
+## I. Membership
+-/
+
+/-!
+### 1.1 Current members
+
+The member of the Holding Company is the Founding Member. The member of the Operating Company is the Holding Company. The current member has power to bind the company when the current operating agreement has been executed. The current member has power to amend the operating agreement when the current operating agreement has been executed. The current member has power to dissolve the company when the current operating agreement has been executed. The Founding Member has power to transfer the interest in the Holding Company when the current operating agreement has been executed.
+-/
+
+def currentHolder : Principal → Actor | .holding => .founder | .operating => .holding
+
+phrasebook HoldingMemberTerms where
+  | "The member of the Holding Company" => currentHolder .holding
+  | "the Founding Member" => Actor.founder
+
+theorem holdingMember :
+  legal_fact "The member of the Holding Company is the Founding Member." using HoldingMemberTerms() := rfl
+
+phrasebook OperatingMemberTerms where
+  | "The member of the Operating Company" => currentHolder .operating
+  | "the Holding Company" => Actor.holding
+
+theorem operatingMember :
+  legal_fact "The member of the Operating Company is the Holding Company." using OperatingMemberTerms() := rfl
+
+phrasebook CurrentBindTerms (c : Principal) (serial : Nat) where
+  | "The current member" => currentHolder c
+  | "bind the company" => fun (actor : Actor) => (.exercise actor c ⟨serial, .bind⟩ : Effect)
+  | "the current operating agreement has been executed" => (executed (.agreement c .current) : Cond)
+
+def currentBind (c : Principal) (serial : Nat) : Norm :=
+  legal_rule "1.1" "The current member has power to bind the company when the current operating agreement has been executed." using CurrentBindTerms(c, serial)
+
+phrasebook CurrentAmendTerms (c : Principal) (serial : Nat) where
+  | "The current member" => currentHolder c
+  | "amend the operating agreement" => fun (actor : Actor) => (.exercise actor c ⟨serial, .amendAgreement⟩ : Effect)
+  | "the current operating agreement has been executed" => (executed (.agreement c .current) : Cond)
+
+def currentAmend (c : Principal) (serial : Nat) : Norm :=
+  legal_rule "1.1" "The current member has power to amend the operating agreement when the current operating agreement has been executed." using CurrentAmendTerms(c, serial)
+
+phrasebook CurrentDissolveTerms (c : Principal) (serial : Nat) where
+  | "The current member" => currentHolder c
+  | "dissolve the company" => fun (actor : Actor) => (.exercise actor c ⟨serial, .dissolve⟩ : Effect)
+  | "the current operating agreement has been executed" => (executed (.agreement c .current) : Cond)
+
+def currentDissolve (c : Principal) (serial : Nat) : Norm :=
+  legal_rule "1.1" "The current member has power to dissolve the company when the current operating agreement has been executed." using CurrentDissolveTerms(c, serial)
+
+phrasebook CurrentTransferTerms (serial : Nat) where
+  | "The Founding Member" => currentHolder .holding
+  | "transfer the interest in the Holding Company" => fun (actor : Actor) => (.exercise actor .holding ⟨serial, .transferInterest rfl⟩ : Effect)
+  | "the current operating agreement has been executed" => (executed (.agreement .holding .current) : Cond)
+
+def currentTransfer (serial : Nat) : Norm :=
+  legal_rule "1.1" "The Founding Member has power to transfer the interest in the Holding Company when the current operating agreement has been executed." using CurrentTransferTerms(serial)
+
+/-!
+### 1.2 Handover
+
+The member shall act through the charter procedure when the company has executed its launch agreement and the signed transfer has been delivered.
+-/
+
+phrasebook LaunchAgreementTerms (c : Principal) where
+  | "the company has executed its launch agreement" => (executed (.agreement c .launch) : Cond)
+  | "the signed transfer has been delivered" => (Term.read (Q.handover .signedTransferDelivered) : Cond)
 
 def launchAgreement (c : Principal) : Cond :=
-  executed (.agreement c .launch) AND Term.read (Q.handover .signedTransferDelivered)
+  legal_condition "the company has executed its launch agreement and the signed transfer has been delivered" using LaunchAgreementTerms(c)
+
+phrasebook HandoverProcedureTerms (c : Principal) where
+  | "The member" => Actor.memberProcedure
+  | "act through the charter procedure" => fun (actor : Actor) => (.useProcedure actor c : Effect)
+  | "the company has executed its launch agreement" => (executed (.agreement c .launch) : Cond)
+  | "the signed transfer has been delivered" => (Term.read (Q.handover .signedTransferDelivered) : Cond)
+
+def handoverProcedure (c : Principal) : Norm :=
+  legal_rule "1.2" "The member shall act through the charter procedure when the company has executed its launch agreement and the signed transfer has been delivered." using HandoverProcedureTerms(c)
 
 /-!
-## II. The Director and the manager
+### 1.3 Joint resolutions
 
-**2.1** The Director decides, for each company:
-
-* whether to retain or replace the manager, and who succeeds a replaced manager;
-* any amendment of the company's agreement;
-* dissolution of the company;
-* any delegation to Word under Article III.
-
-At launch the member acts on these matters only through a Director decision.
-
-**2.2** A Director decision names the company and the motion. The office records and signs it. Each company recognizes that signed record as its member's writing under an instrument adopted for that purpose.
+The office may record a joint resolution for the company when the resolution identifies the company by motion.
 -/
+
+phrasebook JointDecisionTerms (c : Principal) (m : Motion c) where
+  | "The office" => Actor.office
+  | "record a joint resolution for the company" => fun (actor : Actor) => (.recordPart actor c m : Effect)
+  | "the resolution identifies the company by motion" => (Term.read (Q.decision c m .directorResolved) : Cond)
+
+def jointDecision (c : Principal) (m : Motion c) : Norm :=
+  legal_rule "1.3" "The office may record a joint resolution for the company when the resolution identifies the company by motion." using JointDecisionTerms(c, m)
+
+/-!
+## II. Management
+-/
+
+/-!
+### 2.1 Reserved business
+
+Reserved matters comprise retention of the manager, replacement of the manager, appointment of a successor manager, amendment of the operating agreement, dissolution of the company and delegation under Article III. The member shall obtain a Director decision for the motion when the launch agreement is in effect and the motion concerns reserved business.
+-/
+
+inductive Matter where
+  | retention | replacement | succession | amendment | dissolution | delegation | ordinary | transfer
+  deriving DecidableEq
+
+def matter {c : Principal} : Business c → Matter
+  | .retainManager _ => .retention
+  | .replaceManager _ => .replacement
+  | .appointSuccessor _ => .succession
+  | .amendAgreement => .amendment
+  | .dissolve => .dissolution
+  | .delegate _ => .delegation
+  | .bind => .ordinary
+  | .transferInterest _ => .transfer
+
+def reservedMatter : Matter → Bool
+  | .ordinary | .transfer => false
+  | _ => true
+
+def reserved {c : Principal} (b : Business c) := reservedMatter (matter b)
+
+phrasebook DirectorMattersTerms where
+  | "Reserved matters" => fun m => reservedMatter m = true
+  | "retention of the manager" => Matter.retention
+  | "replacement of the manager" => Matter.replacement
+  | "appointment of a successor manager" => Matter.succession
+  | "amendment of the operating agreement" => Matter.amendment
+  | "dissolution of the company" => Matter.dissolution
+  | "delegation under Article III" => Matter.delegation
+
+theorem directorMatters :
+  legal_fact "Reserved matters comprise retention of the manager, replacement of the manager, appointment of a successor manager, amendment of the operating agreement, dissolution of the company and delegation under Article III." using DirectorMattersTerms() := by
+    intro m
+    cases m <;> unfold DirectorMattersTerms.«Reserved matters» <;> decide
+
+phrasebook DirectorProcedureTerms (c : Principal) (m : Motion c) where
+  | "The member" => Actor.memberProcedure
+  | "obtain a Director decision for the motion" => fun (actor : Actor) => (.obtainDecision actor c m : Effect)
+  | "the launch agreement is in effect" => (launchAgreement c : Cond)
+  | "the motion concerns reserved business" => (Term.literal (reserved m.business) : Cond)
+
+def directorProcedure (c : Principal) (m : Motion c) : Norm :=
+  legal_rule "2.1" "The member shall obtain a Director decision for the motion when the launch agreement is in effect and the motion concerns reserved business." using DirectorProcedureTerms(c, m)
+
+/-!
+### 2.2 Decisions and signatures
+
+The signed decision is recognized as the written act of the member when the Director has resolved the motion for the company and the office has signed the record for that motion and the company has executed its recognition instrument.
+-/
+
+phrasebook RecordedDecisionTerms (c : Principal) (m : Motion c) where
+  | "the Director has resolved the motion for the company" => (Term.read (Q.decision c m .directorResolved) : Cond)
+  | "the office has signed the record for that motion" => (Term.read (Q.signature c m .officeSignedRecord) : Cond)
 
 def recordedDecision (c : Principal) (m : Motion c) : Cond :=
-  under "II" define "Director decision signed through the office for this company and motion" as
-    Term.read (Q.decision c m .directorResolved) AND Term.read (Q.signature c m .officeSignedRecord)
+  legal_condition "the Director has resolved the motion for the company and the office has signed the record for that motion" using RecordedDecisionTerms(c, m)
 
-def signatureRecognition (c : Principal) : Cond :=
-  under "II" define "record recognition executed for this company" as
-    executed (.recognition c)
+def signatureRecognition (c : Principal) : Cond := executed (.recognition c)
 
-/-!
-The following rule combines Articles I to III for a given company, edition and motion. Matters under 2.1 that concern the manager are exercised by the Director; the rest by the member's procedure.
--/
+phrasebook DecisionWritingTerms (c : Principal) (m : Motion c) where
+  | "The signed decision" => m
+  | "the written act of the member" => fun (actor : Motion c) => (.memberWriting c actor : Effect)
+  | "the Director has resolved the motion for the company" => (Term.read (Q.decision c m .directorResolved) : Cond)
+  | "the office has signed the record for that motion" => (Term.read (Q.signature c m .officeSignedRecord) : Cond)
+  | "the company has executed its recognition instrument" => (signatureRecognition c : Cond)
+
+def decisionWriting (c : Principal) (m : Motion c) : Norm :=
+  legal_rule "2.2" "The signed decision is recognized as the written act of the member when the Director has resolved the motion for the company and the office has signed the record for that motion and the company has executed its recognition instrument." using DecisionWritingTerms(c, m)
 
 def management (e : Edition) (c : Principal) (m : Motion c) : Norm := Id.run do
+  if e == .current then
+    match m.business with
+    | .bind => return currentBind c m.serial
+    | .amendAgreement => return currentAmend c m.serial
+    | .dissolve => return currentDissolve c m.serial
+    | .transferInterest h =>
+      match c, h with
+      | .holding, rfl => return currentTransfer m.serial
+    | _ => pure ()
   let officeMatter := match m.business with
     | .appointSuccessor _ | .retainManager _ | .replaceManager _ => true
     | _ => false
   let who := if e == .current then currentHolder c else if officeMatter then .director else .memberProcedure
   let basis := executed (.agreement c e)
   let condition : Cond := match e, m.business with
-    | .current, .delegate _ => .gap "III" "No current Word agency grant"
+    | .current, .delegate _ => .gap "III" "No current Administrative Agent agency grant"
     | .current, .appointSuccessor _ => .gap "II" "Current appointment authority"
     | .current, .retainManager _ | .current, .replaceManager _ => .gap "II" "Current Director review exists only in code"
     | .current, _ => basis
@@ -87,272 +211,684 @@ def management (e : Edition) (c : Principal) (m : Motion c) : Norm := Id.run do
   return provision "I-II" when condition yields .empowered forAct (.exercise who c m)
 where
   agencySource : Principal → Cond
-    | .spirit => executed .agency
-    | .creator => executed (.jointAgency .creator)
+    | .operating => executed .agency
+    | .holding => executed (.jointAgency .holding)
 
 /-!
-**2.3** The manager is the model the Director has retained for the company. While retained, the manager may bind the company in the ordinary course of its business without a Director decision for each act.
+### 2.3 Ordinary business
 
-**2.4** A decision to replace the manager ends its authority at once. It takes no further tasks until a successor is configured.
-
-**2.5** The manager may not act on a matter reserved by 2.1, and may not act to remove or impair the Director's control.
-
-The office keeps the register of retained managers from the Director's decisions.
+The retained manager has power to bind the company in the ordinary course when the launch agreement is in effect and the Director charter has been executed and the office register shows the manager as retained.
 -/
+
+phrasebook ManagerBindsTerms (c : Principal) (manager : String) (serial : Nat) where
+  | "The retained manager" => Actor.manager manager
+  | "bind the company in the ordinary course" => fun (actor : Actor) => (.exercise actor c ⟨serial, .bind⟩ : Effect)
+  | "the launch agreement is in effect" => (launchAgreement c : Cond)
+  | "the Director charter has been executed" => (executed .directorCharter : Cond)
+  | "the office register shows the manager as retained" => (Term.read (Q.hiredManager c manager .retained) : Cond)
 
 def managerBinds (c : Principal) (manager : String) (serial : Nat) : Norm :=
-  provision "II" when launchAgreement c AND executed .directorCharter AND
-      Term.read (Q.hiredManager c manager .retained)
-    yields .empowered forAct (.exercise (.manager manager) c ⟨serial, .bind⟩)
+  legal_rule "2.3" "The retained manager has power to bind the company in the ordinary course when the launch agreement is in effect and the Director charter has been executed and the office register shows the manager as retained." using ManagerBindsTerms(c, manager, serial)
 
 /-!
-### Worked example
+### 2.4 Replacement
 
-Manager A is retained for Spirit from minute 10. At minute 20 it may bind Spirit. A replacement recorded at minute 25 ends its authority, so at minute 30 it may not.
+The replaced manager shall not undertake further tasks for the company when the office records the replacement. The office shall not assign new work to the successor when the office records the replacement and it is false that the successor has been configured.
 -/
-namespace Fixtures
-def managerRows := basis .spirit ++ [observation (.hiredManager .spirit "A" .retained) true "office register, minute 10"]
-def replaced := observationAt 25 (.hiredManager .spirit "A" .retained) false "office register, replacement"
-#guard ((managerBinds .spirit "A" 3).condition.eval (records managerRows) (viewAt 20)) == some true
-#guard ((managerBinds .spirit "A" 3).condition.eval (records (replaced :: managerRows)) (viewAt 30)) == some false
-#guard ((managerBinds .creator "A" 3).condition.eval (records managerRows) (viewAt 20)) == none
-end Fixtures
+
+phrasebook ReplacementTerms (c : Principal) (manager : String) where
+  | "The replaced manager" => Actor.manager manager
+  | "undertake further tasks for the company" => fun (actor : Actor) => (.undertakeTasks actor c : Effect)
+  | "the office records the replacement" => (Term.neg (.read (Q.hiredManager c manager .retained)) : Cond)
+
+def replacement (c : Principal) (manager : String) : Norm :=
+  legal_rule "2.4" "The replaced manager shall not undertake further tasks for the company when the office records the replacement." using ReplacementTerms(c, manager)
+
+phrasebook SuspendAssignmentsTerms (c : Principal) (manager : String) where
+  | "The office" => Actor.office
+  | "assign new work to the successor" => fun (who : Actor) => (.assignSuccessor who c : Effect)
+  | "the office records the replacement" => (.neg (.read (Q.hiredManager c manager .retained)) : Cond)
+  | "the successor has been configured" => (.read (Q.succession c manager .successorConfigured) : Cond)
+
+def suspendAssignments (c : Principal) (manager : String) : Norm :=
+  legal_rule "2.4" "The office shall not assign new work to the successor when the office records the replacement and it is false that the successor has been configured." using SuspendAssignmentsTerms(c, manager)
 
 /-!
-Drafting notes
-* Ordinary course is not yet defined; spending limits and other reservations may follow
-* Review cadence and what the Director sees: open
-* Auditor appointment and record access: open
-* Current edition: Director review exists only in code; successor appointment unassigned
+### 2.5 Limits of authority
+
+The manager shall not act on the reserved motion when the motion concerns reserved business. The manager shall not impair the authority of the Director.
+-/
+
+phrasebook ManagerReservedTerms (c : Principal) (manager : String) (m : Motion c) where
+  | "The manager" => Actor.manager manager
+  | "act on the reserved motion" => fun (actor : Actor) => (.exercise actor c m : Effect)
+  | "the motion concerns reserved business" => (Term.literal (reserved m.business) : Cond)
+
+def managerReserved (c : Principal) (manager : String) (m : Motion c) : Norm :=
+  legal_rule "2.5" "The manager shall not act on the reserved motion when the motion concerns reserved business." using ManagerReservedTerms(c, manager, m)
+
+phrasebook ManagerControlTerms (c : Principal) (manager : String) where
+  | "The manager" => Actor.manager manager
+  | "impair the authority of the Director" => fun (actor : Actor) => (.impairDirector actor c : Effect)
+
+def managerControl (c : Principal) (manager : String) : Norm :=
+  legal_rule "2.5" "The manager shall not impair the authority of the Director." using ManagerControlTerms(c, manager)
+
+/-!
+## III. Administrative agency
 -/
 
 /-!
-## III. Word as agent
+### 3.1 Necessity
 
-**3.1** The procedure delegates a task to Word only when Word must perform it: because a vendor requires a human account holder or contact, or, for code signing, because no independent nonhuman signer exists.
-
-**3.2** The tasks that may be delegated are service and notices; domain and email; the shared drive; the GitHub organization; model access; and code signing.
-
-**3.3** Each delegation names the company and the task, and needs a Director decision under 2.1.
-
-**3.4** Spirit grants Word its agency. Creator may delegate only once an instrument gives Creator's side of the grant.
+The task is recognized as requiring a human intermediary when the vendor requires a human contact or the vendor requires a human account holder or code signing lacks an independent nonhuman signer. The member shall not delegate the task to the Administrative Agent when it is false that the task requires a human intermediary.
 -/
+
+structure TaskRequirements where
+  humanContact : Bool
+  humanAccount : Bool
+  independentNonhumanSigner : Bool
+
+
+
+phrasebook NecessaryIntermediaryTerms (task : Task) (r : TaskRequirements) where
+  | "The task" => task
+  | "requiring a human intermediary" => fun (actor : Task) => (.necessaryIntermediary actor : Effect)
+  | "the vendor requires a human contact" => (Term.literal r.humanContact : Cond)
+  | "the vendor requires a human account holder" => (Term.literal r.humanAccount : Cond)
+  | "code signing lacks an independent nonhuman signer" => (Term.literal (task == .signCode && !r.independentNonhumanSigner) : Cond)
+
+def necessaryIntermediary (task : Task) (r : TaskRequirements) : Norm :=
+  legal_rule "3.1" "The task is recognized as requiring a human intermediary when the vendor requires a human contact or the vendor requires a human account holder or code signing lacks an independent nonhuman signer." using NecessaryIntermediaryTerms(task, r)
+
+phrasebook DelegationLimitTerms (c : Principal) (task : Task) (serial : Nat) (r : TaskRequirements) where
+  | "The member" => Actor.memberProcedure
+  | "delegate the task to the Administrative Agent" => fun (actor : Actor) => (.exercise actor c ⟨serial, .delegate task⟩ : Effect)
+  | "the task requires a human intermediary" => ((necessaryIntermediary task r).condition : Cond)
+
+def delegationLimit (c : Principal) (task : Task) (serial : Nat) (r : TaskRequirements) : Norm :=
+  legal_rule "3.1" "The member shall not delegate the task to the Administrative Agent when it is false that the task requires a human intermediary." using DelegationLimitTerms(c, task, serial, r)
+
+/-!
+### 3.2 Eligible tasks
+
+Eligible assignments comprise service of process, administration of notices, domain administration, email administration, shared drive administration, GitHub organization administration, model access administration and code signing.
+-/
+
+phrasebook EligibleTasksTerms where
+  | "Eligible assignments" => fun (_ : Task) => True
+  | "service of process" => Task.service
+  | "administration of notices" => Task.service
+  | "domain administration" => Task.domain
+  | "email administration" => Task.domain
+  | "shared drive administration" => Task.drive
+  | "GitHub organization administration" => Task.gitOrg
+  | "model access administration" => Task.inference
+  | "code signing" => Task.signCode
+
+theorem eligibleTasks :
+  legal_fact "Eligible assignments comprise service of process, administration of notices, domain administration, email administration, shared drive administration, GitHub organization administration, model access administration and code signing." using EligibleTasksTerms() := by
+    intro task
+    cases task <;> unfold EligibleTasksTerms.«Eligible assignments» <;> decide
+
+/-!
+### 3.3 Individual delegations
+
+The Administrative Agent has power to perform the delegated task for the company when the member has authorized the identified task under the Director procedure.
+-/
+
+phrasebook NecessaryTaskTerms (c : Principal) (task : Task) (serial : Nat) where
+  | "The Administrative Agent" => Entity.agentCompany
+  | "perform the delegated task for the company" => fun (actor : Entity) => (.actAsAgent actor c ⟨serial, .delegate task⟩ : Effect)
+  | "the member has authorized the identified task under the Director procedure" => ((management .launch c ⟨serial, .delegate task⟩).condition : Cond)
 
 def necessaryTask (c : Principal) (task : Task) (serial : Nat) : Norm :=
-  let m : Motion c := ⟨serial, .delegate task⟩
-  let authorized := (management .launch c m).condition
-  provision "III" when authorized yields .empowered forAct (.wordActs c m)
+  legal_rule "3.3" "The Administrative Agent has power to perform the delegated task for the company when the member has authorized the identified task under the Director procedure." using NecessaryTaskTerms(c, task, serial)
 
 /-!
-Drafting notes
-* Who judges whether a task must go to Word: open
-* Earlier pilot options (Director amendment, fixed renewal interval, revocation handle, ban on subdelegation) are not enacted
+### 3.4 Agency instruments
+
+The Operating Company is recognized as a grantor of agency authority when its agency grant to the Administrative Agent has been executed. The Holding Company is recognized as a grantor of agency authority when its agency grant to the Administrative Agent has been executed.
+-/
+
+phrasebook AgencyOperatingTerms where
+  | "The Operating Company" => Principal.operating
+  | "a grantor of agency authority" => fun (actor : Principal) => (.grantor actor : Effect)
+  | "its agency grant to the Administrative Agent has been executed" => (executed .agency : Cond)
+
+def agencyOperating : Norm :=
+  legal_rule "3.4" "The Operating Company is recognized as a grantor of agency authority when its agency grant to the Administrative Agent has been executed." using AgencyOperatingTerms()
+
+phrasebook AgencyHoldingTerms where
+  | "The Holding Company" => Principal.holding
+  | "a grantor of agency authority" => fun (actor : Principal) => (.grantor actor : Effect)
+  | "its agency grant to the Administrative Agent has been executed" => (executed (.jointAgency .holding) : Cond)
+
+def agencyHolding : Norm :=
+  legal_rule "3.4" "The Holding Company is recognized as a grantor of agency authority when its agency grant to the Administrative Agent has been executed." using AgencyHoldingTerms()
+
+/-!
+## IV. Approval of changes
 -/
 
 /-!
-## IV. Code approval and timelock
+### 4.1 Approving authority
 
-**4.1** Word alone approves changes to the office code, migrations to a successor provider, and changes to Word's own role, including a change that would reduce its approval power.
+The Administrative Agent has power to approve the proposed change when the Operating Company launch agreement is in effect and the Director charter has been executed. The designated approver of an office code change is the Administrative Agent. The designated approver of a migration to a successor provider is the Administrative Agent. The designated approver of a change to the role of the Administrative Agent is the Administrative Agent.
 -/
+
+def changeApprover (_ : Change) : Actor := .agentCompany
+
+phrasebook ApproveChangeTerms (change : Change) where
+  | "The Administrative Agent" => changeApprover change
+  | "approve the proposed change" => fun (actor : Actor) => (.approve actor change : Effect)
+  | "the Operating Company launch agreement is in effect" => (launchAgreement .operating : Cond)
+  | "the Director charter has been executed" => (executed .directorCharter : Cond)
 
 def approveChange (change : Change) : Norm :=
-  provision "IV" when launchAgreement .spirit AND executed .directorCharter
-    yields .empowered forAct (.approve .word change)
+  legal_rule "4.1" "The Administrative Agent has power to approve the proposed change when the Operating Company launch agreement is in effect and the Director charter has been executed." using ApproveChangeTerms(change)
+
+phrasebook CodeApproverTerms (id : String) where
+  | "The designated approver of an office code change" => changeApprover (.code id)
+  | "the Administrative Agent" => Actor.agentCompany
+
+theorem codeApprover (id : String) :
+  legal_fact "The designated approver of an office code change is the Administrative Agent." using CodeApproverTerms(id) := rfl
+
+phrasebook ProviderApproverTerms (id : String) where
+  | "The designated approver of a migration to a successor provider" => changeApprover (.provider id)
+  | "the Administrative Agent" => Actor.agentCompany
+
+theorem providerApprover (id : String) :
+  legal_fact "The designated approver of a migration to a successor provider is the Administrative Agent." using ProviderApproverTerms(id) := rfl
+
+phrasebook RoleApproverTerms (id : String) where
+  | "The designated approver of a change to the role of the Administrative Agent" => changeApprover (.ownRole id)
+  | "the Administrative Agent" => Actor.agentCompany
+
+theorem roleApprover (id : String) :
+  legal_fact "The designated approver of a change to the role of the Administrative Agent is the Administrative Agent." using RoleApproverTerms(id) := rfl
 
 /-!
-**4.2** A change approved under 4.1 takes effect only after it has been public for 72 hours. The published change must be the approved change.
+### 4.2 Publication period
+
+The change is recognized as effective when the approving authority is established and the Administrative Agent has signed the change and the same change has been public for seventy-two hours.
 -/
 
 def timelockMinutes : Nat := 72 * 60
 
-def clearedChange (change : Change) : Cond :=
-  under "IV" define "Word approved this change and it has been public for the timelock" as
-    (approveChange change).condition AND Term.read (Q.approval change .signedApproval) AND
-    Term.atLeast .clock (.plus (.read (Q.publication change .publishedAt)) (.literal timelockMinutes))
+phrasebook EffectiveChangeTerms (change : Change) where
+  | "The change" => change
+  | "effective" => fun (actor : Change) => (.effective actor : Effect)
+  | "the approving authority is established" => ((approveChange change).condition : Cond)
+  | "the Administrative Agent has signed the change" => (Term.read (Q.approval change .signedApproval) : Cond)
+  | "the same change has been public for seventy-two hours" => (Term.atLeast .clock (.plus (.read (Q.publication change .publishedAt)) (.literal timelockMinutes)) : Cond)
+
+def effectiveChange (change : Change) : Norm :=
+  legal_rule "4.2" "The change is recognized as effective when the approving authority is established and the Administrative Agent has signed the change and the same change has been public for seventy-two hours." using EffectiveChangeTerms(change)
+
+def clearedChange (change : Change) : Cond := (effectiveChange change).condition
 
 /-!
-### Worked example
-
-Word has signed change A. Only change B is published, so A is not cleared. Once A is published at minute 100, it clears at minute 4,420 and not a minute earlier.
+## V. Trust administration
 -/
-namespace Fixtures
-def changeRows := basis .spirit ++ [
-  observation (.approval (.code "a") .signedApproval) true "signed approval for a",
-  observation (.publication (.code "b") .publishedAt) 100 "publication for b"]
-def publishedA := observation (.publication (.code "a") .publishedAt) 100 "publication for a" :: changeRows
-#guard (clearedChange (.code "a")).eval (records changeRows) (viewAt 5000) == none
-#guard (clearedChange (.code "a")).eval (records publishedA) (viewAt (100 + timelockMinutes - 1)) == some false
-#guard (clearedChange (.code "a")).eval (records publishedA) (viewAt (100 + timelockMinutes)) == some true
-end Fixtures
 
 /-!
-## V. The USD trust
+### 5.1 Settlor powers
 
-**5.1** Spirit, as settlor, may amend or revoke the revocable USD trust.
+The Operating Company has power to amend the trust when the trust instrument has been executed. The Operating Company has power to revoke the trust when the trust instrument has been executed.
 -/
+
+phrasebook SettlorTerms where
+  | "The Operating Company" => Actor.operating
+  | "amend the trust" => fun (actor : Actor) => (.amendTrust actor : Effect)
+  | "the trust instrument has been executed" => (executed .trust : Cond)
 
 def settlor : Norm :=
-  provision "V" when executed .trust yields .empowered forAct (.amendTrust .spirit)
+  legal_rule "5.1" "The Operating Company has power to amend the trust when the trust instrument has been executed." using SettlorTerms()
+
+phrasebook RevokeTerms where
+  | "The Operating Company" => Actor.operating
+  | "revoke the trust" => fun (actor : Actor) => (.revokeTrust actor : Effect)
+  | "the trust instrument has been executed" => (executed .trust : Cond)
+
+def revoke : Norm :=
+  legal_rule "5.1" "The Operating Company has power to revoke the trust when the trust instrument has been executed." using RevokeTerms()
 
 /-!
-**5.2** The trustee is whoever holds the office of Word's manager at the time in question.
+### 5.2 Trustee succession
+
+The incumbent has power to administer the trust when the trust instrument has been executed and the incumbent holds the office of manager of the Administrative Agent.
 -/
+
+phrasebook TrusteeTerms (person : String) where
+  | "The incumbent" => person
+  | "administer the trust" => fun (actor : String) => (.trustAdministration actor : Effect)
+  | "the trust instrument has been executed" => (executed .trust : Cond)
+  | "the incumbent holds the office of manager of the Administrative Agent" => (Term.read (Q.incumbency person .agentCompanyManager) : Cond)
 
 def trustee (person : String) : Norm :=
-  provision "V" when executed .trust AND Term.read (Q.incumbency person .wordManager)
-    yields .empowered forAct (.trustAdministration person)
+  legal_rule "5.2" "The incumbent has power to administer the trust when the trust instrument has been executed and the incumbent holds the office of manager of the Administrative Agent." using TrusteeTerms(person)
 
 /-!
-**5.3** The trust pays Word only on terms its instrument sets for that conflict of interest. Holding the trustee office does not by itself authorize a payment to Word.
+### 5.3 Conflicted payments
+
+The trustee may pay the Administrative Agent when the trust instrument authorizes the conflicted payment. The trustee may pay the Administrative Agent only when the trustee holds office.
 -/
 
-def payWord (p : String) (payment : Nat) : Norm :=
-  provision "V" when (trustee p).condition AND Issue.payWord.unresolved
-    yields .may forAct (.payWord payment)
+phrasebook PayAgentTerms (person : String) (payment : Nat) where
+  | "The trustee" => person
+  | "pay the Administrative Agent" => fun (actor : String) => (.trustPayment actor .agentCompany payment : Effect)
+  | "the trustee holds office" => ((trustee person).condition : Cond)
+  | "the trust instrument authorizes the conflicted payment" => (Issue.payAgent.unresolved : Cond)
+
+def instrumentPayment (person : String) (payment : Nat) : Norm :=
+  legal_rule "5.3" "The trustee may pay the Administrative Agent when the trust instrument authorizes the conflicted payment." using PayAgentTerms(person, payment)
+
+def trusteePaymentLimit (person : String) (payment : Nat) : LegalEnglish.Limit Q Effect :=
+  legal_limit "5.3" "The trustee may pay the Administrative Agent only when the trustee holds office." using PayAgentTerms(person, payment)
+
+def payAgent (person : String) (payment : Nat) : Norm :=
+  (trusteePaymentLimit person payment).restrict (instrumentPayment person payment) rfl rfl
 
 /-!
-**5.4** The trust's cash counts toward the overflow rule in Article VIII.
+### 5.4 Trust cash
 
-Drafting notes
-* The authority table names Word itself as trustee; confirm against the trust instrument
+Trust cash is included in the combined cash valuation.
+-/
+
+phrasebook TrustCashIncludedTerms where
+  | "Trust cash" => Owner.trust
+  | "the combined cash valuation" => cashValuationOwners
+
+theorem trustCashIncluded :
+  legal_fact "Trust cash is included in the combined cash valuation." using TrustCashIncludedTerms() := by decide
+
+/-!
+## VI. Receivership
 -/
 
 /-!
-## VI. Halt and receivership
+### 6.1 Halt and delivery
 
-**6.1** On a court order to halt and deliver, the key holders halt operations and deliver the assets to the receiver named in the order.
+The key holders shall deliver the assets to the named receiver when the halt protocol has been executed and the court has ordered delivery to the named receiver. The key holders shall halt operations when the halt protocol has been executed and the court has ordered delivery to the named receiver.
 -/
+
+phrasebook HaltTerms (id : Nat) (receiver : String) where
+  | "The key holders" => Actor.keyHolders
+  | "deliver the assets to the named receiver" => fun (actor : Actor) => (.deliver actor id receiver : Effect)
+  | "the halt protocol has been executed" => (executed .haltProtocol : Cond)
+  | "the court has ordered delivery to the named receiver" => (Term.read (Q.order id receiver .haltAndDeliver) : Cond)
 
 def halt (id : Nat) (receiver : String) : Norm :=
-  provision "VI" when executed .haltProtocol AND Term.read (Q.order id receiver .haltAndDeliver)
-    yields .must forAct (.deliver .keyHolders id receiver)
+  legal_rule "6.1" "The key holders shall deliver the assets to the named receiver when the halt protocol has been executed and the court has ordered delivery to the named receiver." using HaltTerms(id, receiver)
+
+phrasebook StopOperationsTerms (id : Nat) (receiver : String) where
+  | "The key holders" => Actor.keyHolders
+  | "halt operations" => fun (actor : Actor) => (.stop actor id receiver : Effect)
+  | "the halt protocol has been executed" => (executed .haltProtocol : Cond)
+  | "the court has ordered delivery to the named receiver" => (Term.read (Q.order id receiver .haltAndDeliver) : Cond)
+
+def stopOperations (id : Nat) (receiver : String) : Norm :=
+  legal_rule "6.1" "The key holders shall halt operations when the halt protocol has been executed and the court has ordered delivery to the named receiver." using StopOperationsTerms(id, receiver)
 
 /-!
-**6.2** The key holders release assets as the court directs. This charter gives the court no power; the court's order is evidence the key holders act on.
+### 6.2 Release of assets
+
+The key holders may release the assets to the named receiver when the halt order applies and the court has directed release to that receiver.
 -/
+
+phrasebook ReleaseTerms (id : Nat) (receiver : String) where
+  | "The key holders" => Actor.keyHolders
+  | "release the assets to the named receiver" => fun (actor : Actor) => (.release actor id receiver : Effect)
+  | "the halt order applies" => ((halt id receiver).condition : Cond)
+  | "the court has directed release to that receiver" => (Term.read (Q.order id receiver .release) : Cond)
 
 def release (id : Nat) (receiver : String) : Norm :=
-  provision "VI" when (halt id receiver).condition AND Term.read (Q.order id receiver .release)
-    yields .may forAct (.release .keyHolders id receiver)
+  legal_rule "6.2" "The key holders may release the assets to the named receiver when the halt order applies and the court has directed release to that receiver." using ReleaseTerms(id, receiver)
 
 /-!
-**6.3** The key holders preserve the private-record keys. They disclose a private record only to the receiver named in the order, and only the record requested.
+### 6.3 Private records
+
+The key holders shall preserve the private-record keys. The key holders may disclose the requested record to the named receiver when the halt order applies and the request identifies that record for that receiver under that order.
 -/
+
+phrasebook PreserveKeysTerms where
+  | "The key holders" => Actor.keyHolders
+  | "preserve the private-record keys" => fun (actor : Actor) => (.preserveKeys actor : Effect)
+
+def preserveKeys : Norm :=
+  legal_rule "6.3" "The key holders shall preserve the private-record keys." using PreserveKeysTerms()
+
+phrasebook PrivateRecordTerms (id request : Nat) (receiver record : String) where
+  | "The key holders" => Actor.keyHolders
+  | "disclose the requested record to the named receiver" => fun (actor : Actor) => (.disclose actor id request receiver record : Effect)
+  | "the halt order applies" => ((halt id receiver).condition : Cond)
+  | "the request identifies that record for that receiver under that order" => (Term.read (Q.access id request receiver record .recordRequested) : Cond)
 
 def privateRecord (id request : Nat) (receiver record : String) : Norm :=
-  provision "VI" when (halt id receiver).condition AND Term.read (Q.access id request receiver record .recordRequested)
-    yields .may forAct (.disclose .keyHolders id request receiver record)
-
-/-!
-Drafting notes
-* Requests other than through the court: unspecified
-* Personal decryption access: unresolved
-* Recovery of the company after receivership: not yet provided for
--/
+  legal_rule "6.3" "The key holders may disclose the requested record to the named receiver when the halt order applies and the request identifies that record for that receiver under that order." using PrivateRecordTerms(id, request, receiver, record)
 
 /-!
 ## VII. Continuing duties
-
-**7.1** Spirit issues each paid certificate as a signed company log entry, fulfills each paid print order through its print provider, refunds each failed order, and keeps customer data confidential. It deletes customer data on request once the deletion rule is decided.
-
-**7.2** Creator pays the annual Delaware tax for all three companies. Word renews the registered agent for all three.
 -/
-
-def duty (d : Obligation) : Norm := Id.run do
-  let (debtor, trigger) : Entity × Cond := match d with
-    | .certificate i => (.spirit, .read (Q.sale i .certificatePaid))
-    | .print i => (.spirit, .read (Q.sale i .printPaid))
-    | .refund i => (.spirit, .read (Q.sale i .orderFailed))
-    | .privacy i => (.spirit, .read (Q.customerData i .held))
-    | .deletion i => (.spirit, .both (.read (Q.deletionRequest i .received)) Issue.deletion.unresolved)
-    | .annualTax c y => (.creator, .read (Q.calendar c y .annualTaxDue))
-    | .renewal c y => (.word, .read (Q.calendar c y .agentRenewalDue))
-  return provision "VII" when trigger yields .must forAct (.perform debtor d)
 
 /-!
-**7.3** A halt does not discharge any duty. A duty is discharged only by a record of performance for that obligation.
+### 7.1 Customer obligations
+
+The Operating Company shall issue the certificate as a signed company log entry when the customer has paid for the certificate. The Operating Company shall fulfill the order through the print provider when the customer has paid for the print order. The Operating Company shall refund the order when the order has failed. The Operating Company shall keep the customer data confidential when the company holds the customer data. The Operating Company shall delete the customer data when the company has received a deletion request and the deletion terms have been settled.
 -/
+
+phrasebook CertificateDutyTerms (id : Nat) where
+  | "The Operating Company" => Entity.operating
+  | "issue the certificate as a signed company log entry" => fun (actor : Entity) => (.perform actor (.certificate id) : Effect)
+  | "the customer has paid for the certificate" => (Term.read (Q.sale id .certificatePaid) : Cond)
+
+def certificateDuty (id : Nat) : Norm :=
+  legal_rule "7.1" "The Operating Company shall issue the certificate as a signed company log entry when the customer has paid for the certificate." using CertificateDutyTerms(id)
+
+phrasebook PrintDutyTerms (id : Nat) where
+  | "The Operating Company" => Entity.operating
+  | "fulfill the order through the print provider" => fun (actor : Entity) => (.perform actor (.print id) : Effect)
+  | "the customer has paid for the print order" => (Term.read (Q.sale id .printPaid) : Cond)
+
+def printDuty (id : Nat) : Norm :=
+  legal_rule "7.1" "The Operating Company shall fulfill the order through the print provider when the customer has paid for the print order." using PrintDutyTerms(id)
+
+phrasebook RefundDutyTerms (id : Nat) where
+  | "The Operating Company" => Entity.operating
+  | "refund the order" => fun (actor : Entity) => (.perform actor (.refund id) : Effect)
+  | "the order has failed" => (Term.read (Q.sale id .orderFailed) : Cond)
+
+def refundDuty (id : Nat) : Norm :=
+  legal_rule "7.1" "The Operating Company shall refund the order when the order has failed." using RefundDutyTerms(id)
+
+phrasebook PrivacyDutyTerms (id : Nat) where
+  | "The Operating Company" => Entity.operating
+  | "keep the customer data confidential" => fun (actor : Entity) => (.perform actor (.privacy id) : Effect)
+  | "the company holds the customer data" => (Term.read (Q.customerData id .held) : Cond)
+
+def privacyDuty (id : Nat) : Norm :=
+  legal_rule "7.1" "The Operating Company shall keep the customer data confidential when the company holds the customer data." using PrivacyDutyTerms(id)
+
+phrasebook DeletionDutyTerms (id : Nat) where
+  | "The Operating Company" => Entity.operating
+  | "delete the customer data" => fun (actor : Entity) => (.perform actor (.deletion id) : Effect)
+  | "the company has received a deletion request" => (Term.read (Q.deletionRequest id .received) : Cond)
+  | "the deletion terms have been settled" => (Issue.deletion.unresolved : Cond)
+
+def deletionDuty (id : Nat) : Norm :=
+  legal_rule "7.1" "The Operating Company shall delete the customer data when the company has received a deletion request and the deletion terms have been settled." using DeletionDutyTerms(id)
+
+/-!
+### 7.2 Annual obligations
+
+The Holding Company shall pay the annual Delaware tax for the entity when the annual tax is due for the entity. The Administrative Agent shall renew the registered agent for the entity when the renewal is due for the entity.
+-/
+
+phrasebook AnnualTaxDutyTerms (e : Entity) (year : Nat) where
+  | "The Holding Company" => Entity.holding
+  | "pay the annual Delaware tax for the entity" => fun (actor : Entity) => (.perform actor (.annualTax e year) : Effect)
+  | "the annual tax is due for the entity" => (Term.read (Q.calendar e year .annualTaxDue) : Cond)
+
+def annualTaxDuty (e : Entity) (year : Nat) : Norm :=
+  legal_rule "7.2" "The Holding Company shall pay the annual Delaware tax for the entity when the annual tax is due for the entity." using AnnualTaxDutyTerms(e, year)
+
+phrasebook RenewalDutyTerms (e : Entity) (year : Nat) where
+  | "The Administrative Agent" => Entity.agentCompany
+  | "renew the registered agent for the entity" => fun (actor : Entity) => (.perform actor (.renewal e year) : Effect)
+  | "the renewal is due for the entity" => (Term.read (Q.calendar e year .agentRenewalDue) : Cond)
+
+def renewalDuty (e : Entity) (year : Nat) : Norm :=
+  legal_rule "7.2" "The Administrative Agent shall renew the registered agent for the entity when the renewal is due for the entity." using RenewalDutyTerms(e, year)
+
+def duty : Obligation → Norm
+  | .certificate id => certificateDuty id
+  | .print id => printDuty id
+  | .refund id => refundDuty id
+  | .privacy id => privacyDuty id
+  | .deletion id => deletionDuty id
+  | .annualTax e year => annualTaxDuty e year
+  | .renewal e year => renewalDuty e year
+
+/-!
+### 7.3 Discharge
+
+The obligation is recognized as discharged by performance when performance of that obligation is on record. The effect of a halt on outstanding duties is continuation of the same duties.
+-/
+
+phrasebook DischargeTerms (d : Obligation) where
+  | "The obligation" => d
+  | "discharged by performance" => fun (actor : Obligation) => (.discharged actor : Effect)
+  | "performance of that obligation is on record" => (Term.read (Q.performance d .performed) : Cond)
+
+def discharge (d : Obligation) : Norm :=
+  legal_rule "7.3" "The obligation is recognized as discharged by performance when performance of that obligation is on record." using DischargeTerms(d)
 
 def DutyHistory (b : Book) (v : View Unit) :=
   Workflow (fun d => Established b v (duty d).condition)
-    (fun d r => r = .discharged ∧ Established b v (.read (Q.performance d .performed)))
+    (fun d r => r = .discharged ∧ Established b v (discharge d).condition)
     (fun _ _ => False)
 
+def dutiesAfterHalt (ds : List Obligation) := ds
+
+def preserveAfterHalt (b : Book) (v : View Unit) (ds : List Obligation) :
+    DutyHistory b v ds (dutiesAfterHalt ds) := .unchanged ds
+
+phrasebook HaltDischargeTerms where
+  | "The effect of a halt on outstanding duties" => dutiesAfterHalt
+  | "continuation of the same duties" => id (α := List Obligation)
+
+theorem haltDischarge :
+  legal_fact "The effect of a halt on outstanding duties is continuation of the same duties." using HaltDischargeTerms() := rfl
+
 /-!
-Drafting notes
-* Who fulfills open orders, refunds, tax and renewals after a halt: open
+## VIII. Property and distributions
 -/
 
 /-!
-## VIII. Property and overflow
+### 8.1 Title to assets
 
-**8.1** One-off order addresses and the Spirit wallet belong to Spirit. The Creator wallet belongs to Creator. Word's USD account belongs to Word. The USD trust account belongs to the trust. Title to the office treasury, the overflow wallet and gas is not yet assigned.
+The recorded owner of an order address is the Operating Company. The recorded owner of the operating wallet is the Operating Company. The recorded owner of the holding wallet is the Holding Company. The recorded owner of the administrative dollar account is the Administrative Agent. The recorded owner of the trust account is the trust. The recorded owner of the office treasury is undetermined. The recorded owner of the overflow wallet is undetermined. The recorded owner of the gas reserve is undetermined.
 -/
 
 def scheduledOwner : Asset → Option Owner
-  | .orderAddress _ | .spiritWallet => some (.entity .spirit)
-  | .creatorWallet => some (.entity .creator)
-  | .wordUSD => some (.entity .word)
+  | .orderAddress _ | .operatingWallet => some (.entity .operating)
+  | .holdingWallet => some (.entity .holding)
+  | .agentCompanyUSD => some (.entity .agentCompany)
   | .trustUSD => some .trust
   | .treasury | .overflow | .gas => none
 
+phrasebook OrderTitleTerms (id : Nat) where
+  | "The recorded owner of an order address" => scheduledOwner (.orderAddress id)
+  | "the Operating Company" => (some (.entity .operating) : Option Owner)
+
+theorem orderTitle (id : Nat) :
+  legal_fact "The recorded owner of an order address is the Operating Company." using OrderTitleTerms(id) := rfl
+
+phrasebook OperatingTitleTerms where
+  | "The recorded owner of the operating wallet" => scheduledOwner .operatingWallet
+  | "the Operating Company" => (some (.entity .operating) : Option Owner)
+
+theorem operatingTitle :
+  legal_fact "The recorded owner of the operating wallet is the Operating Company." using OperatingTitleTerms() := rfl
+
+phrasebook HoldingTitleTerms where
+  | "The recorded owner of the holding wallet" => scheduledOwner .holdingWallet
+  | "the Holding Company" => (some (.entity .holding) : Option Owner)
+
+theorem holdingTitle :
+  legal_fact "The recorded owner of the holding wallet is the Holding Company." using HoldingTitleTerms() := rfl
+
+phrasebook AgentTitleTerms where
+  | "The recorded owner of the administrative dollar account" => scheduledOwner .agentCompanyUSD
+  | "the Administrative Agent" => (some (.entity .agentCompany) : Option Owner)
+
+theorem agentTitle :
+  legal_fact "The recorded owner of the administrative dollar account is the Administrative Agent." using AgentTitleTerms() := rfl
+
+phrasebook TrustTitleTerms where
+  | "The recorded owner of the trust account" => scheduledOwner .trustUSD
+  | "the trust" => (some .trust : Option Owner)
+
+theorem trustTitle :
+  legal_fact "The recorded owner of the trust account is the trust." using TrustTitleTerms() := rfl
+
+phrasebook TreasuryTitleTerms where
+  | "The recorded owner of the office treasury" => scheduledOwner .treasury
+  | "undetermined" => (none : Option Owner)
+
+theorem treasuryTitle :
+  legal_fact "The recorded owner of the office treasury is undetermined." using TreasuryTitleTerms() := rfl
+
+phrasebook OverflowTitleTerms where
+  | "The recorded owner of the overflow wallet" => scheduledOwner .overflow
+  | "undetermined" => (none : Option Owner)
+
+theorem overflowTitle :
+  legal_fact "The recorded owner of the overflow wallet is undetermined." using OverflowTitleTerms() := rfl
+
+phrasebook GasTitleTerms where
+  | "The recorded owner of the gas reserve" => scheduledOwner .gas
+  | "undetermined" => (none : Option Owner)
+
+theorem gasTitle :
+  legal_fact "The recorded owner of the gas reserve is undetermined." using GasTitleTerms() := rfl
+
 /-!
-**8.2** Whenever the combined USD value of cash and crypto held for the companies exceeds USD 250,000, the excess goes to GiveDirectly (EIN 27-1661997) through Endaoment. Exactly USD 250,000 does not trigger it. The office values crypto; the bank reports cash. This rule cannot be amended.
+### 8.2 Charitable overflow
+
+The distribution threshold is two hundred fifty thousand dollars. The combined valuation is office-valued crypto plus bank-reported cash. The excess is recognized as payable to GiveDirectly through Endaoment when combined holdings exceed the distribution threshold. The member shall not amend the charitable overflow rule.
 -/
 
 def overflowThresholdCents : Nat := 25000000
 
+phrasebook HoldingsCentsTerms (snapshot : Nat) where
+  | "office-valued crypto" => (.read (Q.cryptoHoldings snapshot .usdCents) : Term Q (.quantity .cents))
+  | "bank-reported cash" => (.read (Q.cashHoldings snapshot .usdCents) : Term Q (.quantity .cents))
+
 def holdingsCents (snapshot : Nat) : Term Q (.quantity .cents) :=
-  .plus (.read (Q.cryptoHoldings snapshot .usdCents)) (.read (Q.cashHoldings snapshot .usdCents))
+  legal_quantity "office-valued crypto plus bank-reported cash" using HoldingsCentsTerms(snapshot)
+
+phrasebook OverflowTriggeredTerms (snapshot : Nat) where
+  | "combined holdings" => holdingsCents snapshot
+  | "the distribution threshold" => (.literal overflowThresholdCents : Term Q (.quantity .cents))
 
 def overflowTriggered (snapshot : Nat) : Cond :=
-  under "VIII" define "combined cash and crypto exceed USD 250,000" as
-    .less (.literal overflowThresholdCents) (holdingsCents snapshot)
+  legal_condition "combined holdings exceed the distribution threshold" using OverflowTriggeredTerms(snapshot)
+
+phrasebook OverflowCentsTerms (snapshot : Nat) where
+  | "combined holdings" => holdingsCents snapshot
+  | "the distribution threshold" => (.literal overflowThresholdCents : Term Q (.quantity .cents))
 
 def overflowCents (snapshot : Nat) : Term Q (.quantity .cents) :=
-  .minus (holdingsCents snapshot) (.literal overflowThresholdCents)
+  legal_quantity "combined holdings minus the distribution threshold" using OverflowCentsTerms(snapshot)
+
+phrasebook ThresholdAmountTerms where
+  | "The distribution threshold" => overflowThresholdCents
+  | "two hundred fifty thousand dollars" => 250_000 * 100
+
+theorem thresholdAmount :
+  legal_fact "The distribution threshold is two hundred fifty thousand dollars." using ThresholdAmountTerms() := rfl
+
+phrasebook ValuationSourcesTerms (snapshot : Nat) where
+  | "The combined valuation" => holdingsCents snapshot
+  | "office-valued crypto" => (.read (Q.cryptoHoldings snapshot .usdCents) : Term Q (.quantity .cents))
+  | "bank-reported cash" => (.read (Q.cashHoldings snapshot .usdCents) : Term Q (.quantity .cents))
+
+theorem valuationSources (snapshot : Nat) :
+  legal_fact "The combined valuation is office-valued crypto plus bank-reported cash." using ValuationSourcesTerms(snapshot) := rfl
+
+def allocationAmount : Effect → Option (Term Q (.quantity .cents))
+  | .allocation _ _ (.forSnapshot valuation) => some (overflowCents valuation)
+  | _ => none
+
+phrasebook OverflowAllocationTerms (snapshot : Nat) where
+  | "The excess" => ValuationExcess.forSnapshot snapshot
+  | "payable to GiveDirectly through Endaoment" => fun (excess : ValuationExcess) => (.allocation "27-1661997" "Endaoment" excess : Effect)
+  | "combined holdings" => holdingsCents snapshot
+  | "the distribution threshold" => (.literal overflowThresholdCents : Term Q (.quantity .cents))
+
+def overflowAllocation (snapshot : Nat) : Norm :=
+  legal_rule "8.2" "The excess is recognized as payable to GiveDirectly through Endaoment when combined holdings exceed the distribution threshold." using OverflowAllocationTerms(snapshot)
+
+phrasebook EntrenchmentTerms where
+  | "The member" => Actor.memberProcedure
+  | "amend the charitable overflow rule" => fun (actor : Actor) => (.amendOverflow actor : Effect)
+
+def entrenchment : Norm :=
+  legal_rule "8.2" "The member shall not amend the charitable overflow rule." using EntrenchmentTerms()
 
 /-!
-**8.3** A valuation alone entitles no one to the excess. Distribution waits until title to the swept holdings is settled under 8.1.
+### 8.3 Distribution
+
+The office may distribute the excess under this article only when combined holdings exceed the distribution threshold and title to the holdings has been settled.
 -/
 
-def distributableOverflow (snapshot : Nat) : Cond :=
-  overflowTriggered snapshot AND Issue.treasuryTitle.unresolved
+phrasebook OverflowDistributionTerms (snapshot : Nat) where
+  | "The office" => Actor.office
+  | "distribute the excess under this article" => fun (actor : Actor) => (.distribute actor snapshot : Effect)
+  | "combined holdings" => holdingsCents snapshot
+  | "the distribution threshold" => (.literal overflowThresholdCents : Term Q (.quantity .cents))
+  | "title to the holdings has been settled" => (Issue.treasuryTitle.unresolved : Cond)
+
+def distributionLimit (snapshot : Nat) : LegalEnglish.Limit Q Effect :=
+  legal_limit "8.3" "The office may distribute the excess under this article only when combined holdings exceed the distribution threshold and title to the holdings has been settled." using OverflowDistributionTerms(snapshot)
+
+def distributableOverflow (snapshot : Nat) : Cond := (distributionLimit snapshot).required
 
 /-!
-## IX. Word, EINs and public acts
-
-**9.1** Rachel binds Word under the Word agreement.
+## IX. Representation and public acts
 -/
-
-def bindWord : Norm :=
-  provision "IX" when executed .wordAgreement yields .empowered forAct (.bindWord .rachel)
 
 /-!
-**9.2** Rachel is the responsible party on each company's EIN, recorded separately for each.
+### 9.1 Representation of the Administrative Agent
+
+The Founding Member has power to bind the Administrative Agent when the Administrative Agent has executed its operating agreement.
 -/
+
+phrasebook BindAgentTerms where
+  | "The Founding Member" => Actor.founder
+  | "bind the Administrative Agent" => fun (actor : Actor) => (.bindAgent actor : Effect)
+  | "the Administrative Agent has executed its operating agreement" => (executed .agentCompanyAgreement : Cond)
+
+def bindAgent : Norm :=
+  legal_rule "9.1" "The Founding Member has power to bind the Administrative Agent when the Administrative Agent has executed its operating agreement." using BindAgentTerms()
+
+/-!
+### 9.2 Federal designations
+
+The Founding Member is recognized as the responsible party for the entity when that entity has executed its federal designation.
+-/
+
+phrasebook EinPartyTerms (e : Entity) where
+  | "The Founding Member" => Actor.founder
+  | "the responsible party for the entity" => fun (actor : Actor) => (.einParty actor e : Effect)
+  | "that entity has executed its federal designation" => (executed (.federalDesignation e) : Cond)
 
 def einParty (e : Entity) : Norm :=
-  provision "IX" when executed (.federalDesignation e) yields .countsAs forAct (.einParty .rachel e)
+  legal_rule "9.2" "The Founding Member is recognized as the responsible party for the entity when that entity has executed its federal designation." using EinPartyTerms(e)
 
 /-!
-**9.3** A decree of the Court of Chancery dissolving a company, and a cancellation of its certificate by the Attorney General, are recognized as public acts for that company. This charter confers neither office.
+### 9.3 Public acts
+
+The Court of Chancery is recognized as the source of the dissolution decree when the decree has been entered for the entity. The Attorney General is recognized as the source of the certificate cancellation when the cancellation has been entered for the entity.
 -/
+
+phrasebook JudicialDecreeTerms (id : Nat) (c : Entity) where
+  | "The Court of Chancery" => Actor.chancery
+  | "the source of the dissolution decree" => fun (actor : Actor) => (.judicialDecree actor id c : Effect)
+  | "the decree has been entered for the entity" => (Term.read (Q.publicAct id c .decreeEntered) : Cond)
 
 def judicialDecree (id : Nat) (c : Entity) : Norm :=
-  provision "IX" when Term.read (Q.publicAct id c .decreeEntered)
-    yields .countsAs forAct (.judicialDecree .chancery id c)
+  legal_rule "9.3" "The Court of Chancery is recognized as the source of the dissolution decree when the decree has been entered for the entity." using JudicialDecreeTerms(id, c)
+
+phrasebook CancellationTerms (id : Nat) (c : Entity) where
+  | "The Attorney General" => Actor.attorneyGeneral
+  | "the source of the certificate cancellation" => fun (actor : Actor) => (.cancelCertificate actor id c : Effect)
+  | "the cancellation has been entered for the entity" => (Term.read (Q.publicAct id c .cancellationEntered) : Cond)
 
 def cancellation (id : Nat) (c : Entity) : Norm :=
-  provision "IX" when Term.read (Q.publicAct id c .cancellationEntered)
-    yields .countsAs forAct (.cancelCertificate .attorneyGeneral id c)
-
-/-!
-Drafting notes
-* The question Word puts to Chancery: open
-* Carryover of earlier dissolution grounds (insolvency, legal compulsion, model welfare): open
-* Vendor account transfers and the circular EIN and tax arrangement: assumed
-* The planned Form 8822-B transfer of each EIN at handover is not modeled
--/
+  legal_rule "9.3" "The Attorney General is recognized as the source of the certificate cancellation when the cancellation has been entered for the entity." using CancellationTerms(id, c)
 
 end Charter

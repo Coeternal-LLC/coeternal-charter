@@ -2,7 +2,7 @@ import Charter.Terms
 import Law.Modules.AAF
 namespace Charter.Renewal
 open Legislation
-inductive Party | company (c : Principal) | word | registry | registrar | reviewer | court
+inductive Party | company (c : Principal) | agentCompany | registry | registrar | reviewer | court
   deriving Repr, DecidableEq
 inductive Capacity | principal | agent | directory deriving Repr, DecidableEq
 inductive Medium | credential (id challenge : Nat) | letter (number : Nat) deriving Repr, DecidableEq
@@ -18,7 +18,7 @@ structure Transaction where
   actedAt : Moment
   statusAsOf : Moment
   deriving Repr, DecidableEq
-inductive Claim | wordMayRenew (r : Renewal) | wordMayNotRenew (r : Renewal)
+inductive Claim | agentCompanyMayRenew (r : Renewal) | agentCompanyMayNotRenew (r : Renewal)
   deriving Repr, DecidableEq
 abbrev Statement := Assertion Party Capacity Medium Claim
 abbrev Presentation := AAF.Presentation Party Party Renewal
@@ -33,7 +33,7 @@ structure Request where
 
 evidence_vocabulary Input withIssuer Party where
   | assertion (s : Statement) fields [uttered] returns .truth issuedBy s.speaker citing "Attributed statements"
-  | grant (r : Renewal) fields [wordDesignated] returns .truth issuedBy (.company r.company) citing "Renewal mandate"
+  | grant (r : Renewal) fields [agentCompanyDesignated] returns .truth issuedBy (.company r.company) citing "Renewal mandate"
   | mandateEnd (r : Renewal) fields [effectiveMinute] returns (.quantity .minutes) issuedBy (.company r.company) citing "Signed expiry or superseding withdrawal"
   | status (p : Presentation) fields [signatureVerified, holderProofVerified] returns .truth issuedBy p.verifier citing "AAF presentation"
   | snapshot (k : Credential) (asOf : Moment) fields [registrationActive, authorityClaimActive] returns .truth issuedBy k.directory citing "Published status"
@@ -56,7 +56,7 @@ instance : Reports Input Party Capacity Medium Claim where
   occurred s := ⟨.assertion s .uttered, rfl, rfl⟩
 abbrev Condition := Formula Input
 def mandate (r : Renewal) : Condition :=
-  Term.read (Input.grant r .wordDesignated) AND .less .clock (.read (Input.mandateEnd r .effectiveMinute))
+  Term.read (Input.grant r .agentCompanyDesignated) AND .less .clock (.read (Input.mandateEnd r .effectiveMinute))
 def verification (asOf : Moment) : AAF.Verification Input Presentation where
   directorySignature p := .read (Input.status p .signatureVerified)
   holderProof p := .read (Input.status p .holderProofVerified)
@@ -69,7 +69,7 @@ def verification (asOf : Moment) : AAF.Verification Input Presentation where
   expires p := .read (Input.validity p.credential .expires)
 
 def asserted (t : Transaction) : Condition :=
-  says (⟨.company t.renewal.company, .principal, t.medium, .wordMayRenew t.renewal⟩ : Statement)
+  says (⟨.company t.renewal.company, .principal, t.medium, .agentCompanyMayRenew t.renewal⟩ : Statement)
 def presented (t : Transaction) : Condition :=
   asserted t AND (match t.medium with
     | .letter _ => .read (Input.letter t .signatureVerified)

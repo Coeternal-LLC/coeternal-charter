@@ -1,0 +1,45 @@
+# Drafting notes
+
+These notes accompany the working draft. Open questions also appear in the executable drafting docket.
+
+## Sources
+
+* Transcribed from the local diagnostic `coeternal-charter-ts/src/model.ts`, built from the placeholder agreements, the Framework and later decisions
+* Executed copies of the instruments named here are still needed before any real effect can be shown
+
+## I. Members
+
+* Current agreement sections: 2.1 to 2.3 representation, 3.6 dissolution, 3.7 amendment, Holding Company 3.3 transfer
+
+## II. The Director and the manager
+
+* Ordinary course is not yet defined; spending limits and other reservations may follow
+* Review cadence and what the Director sees: open
+* Auditor appointment and record access: open
+* Current edition: Director review exists only in code; successor appointment unassigned
+
+## III. Administrative Agent as agent
+
+* Who judges whether a task must go to Administrative Agent: open
+* Earlier pilot options (Director amendment, fixed renewal interval, revocation handle, ban on subdelegation) are not enacted
+
+## V. The USD trust
+
+* The authority table names Administrative Agent itself as trustee; confirm against the trust instrument
+
+## VI. Halt and receivership
+
+* Requests other than through the court: unspecified
+* Personal decryption access: unresolved
+* Recovery of the company after receivership: not yet provided for
+
+## VII. Continuing duties
+
+* Who fulfills open orders, refunds, tax and renewals after a halt: open
+
+## IX. Administrative Agent, EINs and public acts
+
+* The question Administrative Agent puts to Chancery: open
+* Carryover of earlier dissolution grounds (insolvency, legal compulsion, model welfare): open
+* Vendor account transfers and the circular EIN and tax arrangement: assumed
+* The planned Form 8822-B transfer of each EIN at handover is not modeled

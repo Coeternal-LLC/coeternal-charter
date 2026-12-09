@@ -3,24 +3,24 @@ import Charter.Renewal
 namespace Charter.Renewal.Example
 open Legislation
 
-def renewal : Renewal := ⟨.spirit, "charter.example", 17⟩
+def renewal : Renewal := ⟨.operating, "charter.example", 17⟩
 def credential : Credential := ⟨.registry, 23⟩
 def aaf : Transaction := ⟨renewal, .registrar, .credential 23 91, ⟨12⟩, ⟨8⟩⟩
 def letter : Transaction := { aaf with medium := .letter 42 }
 def proof : Presentation := ⟨credential, .registrar, renewal, 91⟩
-def request : Request := ⟨credential, .spirit, 51, .reviewer⟩
+def request : Request := ⟨credential, .operating, 51, .reviewer⟩
 abbrev Row := Entry Input Party
 def receipt (audience : Option Party) (atMinute : Nat) (q : Input)
     (value : (Input.ty q).Value) (ref : String) : Row :=
   attest audience q ⟨rfl,value,ref,⟨atMinute⟩,⟨atMinute⟩,none,()⟩
 
-def statement (t : Transaction) : Statement := ⟨.company .spirit,.principal,t.medium,.wordMayRenew t.renewal⟩
+def statement (t : Transaction) : Statement := ⟨.company .operating,.principal,t.medium,.agentCompanyMayRenew t.renewal⟩
 def relianceRecord (t : Transaction) :=
   receipt (some .reviewer) 12 (.conduct t .completedInReliance) true "vendor receipt for completed renewal"
-def agreement := receipt none 1 (.instrument .spirit .relianceClauseEffective) true "fictional reliance agreement"
+def agreement := receipt none 1 (.instrument .operating .relianceClauseEffective) true "fictional reliance agreement"
 
 def docs : List Row := [
-  receipt (some .reviewer) 1 (.grant renewal .wordDesignated) true "Spirit's signed designation",
+  receipt (some .reviewer) 1 (.grant renewal .agentCompanyDesignated) true "Operating Company's signed designation",
   receipt (some .reviewer) 1 (.mandateEnd renewal .effectiveMinute) 30 "original expiry",
   receipt (some .reviewer) 10 (.mandateEnd renewal .effectiveMinute) 10 "signed immediate withdrawal",
   receipt none 1 (.policy .registry .statusMaximumAge) 6 "directory practice",
@@ -58,34 +58,34 @@ def binds (rows : List Row) (t : Transaction) :=
 #guard bindsThroughReliance.assess (records (agreement :: docs)) .reviewer ⟨11⟩ aaf == none
 #guard atView docs .registrar 14 (presented aaf) == some false
 #guard atView docs .registrar 14 (AAF.verifies (verification ⟨14⟩) proof) == some false
-#guard atView docs .registrar 12 (presented { aaf with renewal.company := .creator }) == none
+#guard atView docs .registrar 12 (presented { aaf with renewal.company := .holding }) == none
 #guard atView docs .registrar 12 (presented { aaf with medium := .credential 23 92 }) == none
 #guard atView docs .reviewer 12 (presented aaf) == none
 #guard atView docs .registry 16 (identify request) == none
 #guard atView docs .registry 18 (identify request) == some true
 #guard atView docs .registrar 18 (identify request) == none
-#guard atView docs .registry 18 (identify { request with principal := .creator }) == none
+#guard atView docs .registry 18 (identify { request with principal := .holding }) == none
 #guard atView docs .registry 18 (identify { request with caseNumber := 52 }) == none
 
--- Word's statement keeps its issuer even when its content and occasion match.
-def wordSays : Statement := { statement aaf with speaker := .word, capacity := .agent }
-def contrary : Statement := { wordSays with content := .wordMayNotRenew renewal }
-def wordOnly := [receipt (some .registrar) 8 (.assertion wordSays .uttered) true "Word's own statement"]
-#guard atView wordOnly .registrar 12 (says wordSays) == some true
-#guard atView wordOnly .registrar 12 (asserted aaf) == none
-#guard atView wordOnly .registrar 12 (says contrary) == none
-#guard atView wordOnly .registrar 12 (mandate renewal) == none
-def instructions := [receipt none 1 (.registrationClause .spirit .memberMayRegisterOffice) true "proposed enrollment clause",
-  receipt none 2 (.enrollment .spirit credential .memberInstructed) true "member instruction"]
-#guard atView instructions .registry 3 (enrollmentInstruction .spirit credential .memberInstructed) == some true
-#guard atView instructions .registry 3 (enrollmentInstruction .creator credential .memberInstructed) == none
-#guard atView instructions .registry 3 (enrollmentInstruction .spirit credential .memberWithdrew) == none
-def reg : Registration := ⟨.registry, 7, .spirit, .memberProcedure⟩
+-- Administrative Agent's statement keeps its issuer even when its content and occasion match.
+def agentCompanySays : Statement := { statement aaf with speaker := .agentCompany, capacity := .agent }
+def contrary : Statement := { agentCompanySays with content := .agentCompanyMayNotRenew renewal }
+def agentCompanyOnly := [receipt (some .registrar) 8 (.assertion agentCompanySays .uttered) true "Administrative Agent's own statement"]
+#guard atView agentCompanyOnly .registrar 12 (says agentCompanySays) == some true
+#guard atView agentCompanyOnly .registrar 12 (asserted aaf) == none
+#guard atView agentCompanyOnly .registrar 12 (says contrary) == none
+#guard atView agentCompanyOnly .registrar 12 (mandate renewal) == none
+def instructions := [receipt none 1 (.registrationClause .operating .memberMayRegisterOffice) true "proposed enrollment clause",
+  receipt none 2 (.enrollment .operating credential .memberInstructed) true "member instruction"]
+#guard atView instructions .registry 3 (enrollmentInstruction .operating credential .memberInstructed) == some true
+#guard atView instructions .registry 3 (enrollmentInstruction .holding credential .memberInstructed) == none
+#guard atView instructions .registry 3 (enrollmentInstruction .operating credential .memberWithdrew) == none
+def reg : Registration := ⟨.registry, 7, .operating, .memberProcedure⟩
 def registrationRows := instructions ++ [
-  receipt (some .registry) 1 (.proofing .registry .spirit .entityProofed) true "entity proofing record",
+  receipt (some .registry) 1 (.proofing .registry .operating .entityProofed) true "entity proofing record",
   receipt (some .registry) 2 (.registrationInstruction reg .memberRequestAuthenticated) true "authenticated request"]
 #guard atView registrationRows .registry 3 (mayRegister reg) == some true
-#guard atView registrationRows .registry 3 (mayRegister { reg with principal := .creator }) == none
+#guard atView registrationRows .registry 3 (mayRegister { reg with principal := .holding }) == none
 -- The original bulletin ages out even if a later bulletin is unavailable.
 def originalBulletin := docs.filter (fun row => row.receipt.recorded.minute < 14)
 #guard atView originalBulletin .registrar 13 (presented aaf) == some true

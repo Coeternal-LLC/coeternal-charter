@@ -42,9 +42,16 @@ jobs:
                   build: false
                   test: false
 
+            - name: Check the charter and its rendered wording
+              run: |
+                  python3 scripts/charter_markdown.py --check
+                  lake build
+
             - name: Build literate site
               id: build
-              run: echo "path=$(lake query :literateHtml)" >> "$GITHUB_OUTPUT"
+              run: |
+                  path=$(lake query :literateHtml)
+                  echo "path=$path" >> "$GITHUB_OUTPUT"
 
             - name: Upload Pages artifact
               uses: actions/upload-pages-artifact@v3
