@@ -102,3 +102,24 @@ example (person : String) (amount : Nat) : (payAgent person amount).force = .may
   (fun amount => amount.eval (holdings 20000000 5000001) view) == some 1
 
 end Charter.Fixtures
+
+namespace Charter.Fixtures
+
+-- Each list item remains a distinct act for the same member, company and motion.
+example (c : Principal) (n : Nat) :
+    (currentBind c n).consequence = .exercise (currentHolder c) c ⟨n, .bind⟩ ∧
+    (currentAmend c n).consequence = .exercise (currentHolder c) c ⟨n, .amendAgreement⟩ ∧
+    (currentDissolve c n).consequence = .exercise (currentHolder c) c ⟨n, .dissolve⟩ :=
+  ⟨rfl, rfl, rfl⟩
+
+def currentPowers (c : Principal) := [currentBind c 1, currentAmend c 2, currentDissolve c 3]
+#guard (currentPowers .operating).all (fun rule =>
+  rule.force == .empowered && supported [adopted (.agreement .operating .current)] rule &&
+    !supported [adopted (.agreement .holding .current)] rule)
+#guard !supported [adopted (.agreement .operating .current)] (currentTransfer 4)
+#guard supported [adopted (.agreement .holding .current)] (currentTransfer 4)
+
+example (a : Actor) (h : currentMemberOf .operating a) : a = .holding :=
+  (soleOperatingMember a).mp h
+example : currentMemberOf .holding .founder := (soleHoldingMember .founder).mpr rfl
+end Charter.Fixtures

@@ -20,56 +20,62 @@ This charter governs the Holding Company and the Operating Company. The Administ
 /-!
 ### 1.1 Current members
 
-The member of the Holding Company is the Founding Member. The member of the Operating Company is the Holding Company. The current member has power to bind the company when the current operating agreement has been executed. The current member has power to amend the operating agreement when the current operating agreement has been executed. The current member has power to dissolve the company when the current operating agreement has been executed. The Founding Member has power to transfer the interest in the Holding Company when the current operating agreement has been executed.
+The sole member of the Holding Company is the Founding Member. The sole member of the Operating Company is the Holding Company.
+
+Once a company's current operating agreement has been executed, its sole member has the following powers.
+
+1. To bind the company.
+2. To amend the operating agreement.
+3. To dissolve the company.
+
+Once the Holding Company's current operating agreement has been executed, the Founding Member has the power to transfer the interest in the Holding Company.
 -/
 
 def currentHolder : Principal → Actor | .holding => .founder | .operating => .holding
 
-phrasebook HoldingMemberTerms where
-  | "The member of the Holding Company" => currentHolder .holding
+def currentMemberOf (company candidate : Actor) : Prop :=
+  match company with
+  | .holding => candidate = currentHolder .holding
+  | .operating => candidate = currentHolder .operating
+  | _ => False
+
+phrasebook MembershipTerms where
+  | "member of" => currentMemberOf
+  | "the Holding Company" => Actor.holding
+  | "the Operating Company" => Actor.operating
   | "the Founding Member" => Actor.founder
 
-theorem holdingMember :
-  legal_fact "The member of the Holding Company is the Founding Member." using HoldingMemberTerms() := rfl
+theorem soleHoldingMember :
+  legal_fact "The sole member of the Holding Company is the Founding Member." using MembershipTerms() :=
+    fun _ => Iff.rfl
 
-phrasebook OperatingMemberTerms where
-  | "The member of the Operating Company" => currentHolder .operating
-  | "the Holding Company" => Actor.holding
+theorem soleOperatingMember :
+  legal_fact "The sole member of the Operating Company is the Holding Company." using MembershipTerms() :=
+    fun _ => Iff.rfl
 
-theorem operatingMember :
-  legal_fact "The member of the Operating Company is the Holding Company." using OperatingMemberTerms() := rfl
+theorem holdingMember : currentHolder .holding = Actor.founder := rfl
+theorem operatingMember : currentHolder .operating = Actor.holding := rfl
 
-phrasebook CurrentBindTerms (c : Principal) (serial : Nat) where
-  | "The current member" => currentHolder c
-  | "bind the company" => fun (actor : Actor) => (.exercise actor c ⟨serial, .bind⟩ : Effect)
-  | "the current operating agreement has been executed" => (executed (.agreement c .current) : Cond)
+phrasebook CurrentPowerTerms (c : Principal) (serial : Nat) where
+  | "a company's current operating agreement has been executed" => executed (.agreement c .current)
+  | "its sole member" => currentHolder c
+  | "bind the company" => fun (actor : Actor) => Effect.exercise actor c ⟨serial, .bind⟩
+  | "amend the operating agreement" => fun (actor : Actor) => Effect.exercise actor c ⟨serial, .amendAgreement⟩
+  | "dissolve the company" => fun (actor : Actor) => Effect.exercise actor c ⟨serial, .dissolve⟩
 
-def currentBind (c : Principal) (serial : Nat) : Norm :=
-  legal_rule "1.1" "The current member has power to bind the company when the current operating agreement has been executed." using CurrentBindTerms(c, serial)
-
-phrasebook CurrentAmendTerms (c : Principal) (serial : Nat) where
-  | "The current member" => currentHolder c
-  | "amend the operating agreement" => fun (actor : Actor) => (.exercise actor c ⟨serial, .amendAgreement⟩ : Effect)
-  | "the current operating agreement has been executed" => (executed (.agreement c .current) : Cond)
-
-def currentAmend (c : Principal) (serial : Nat) : Norm :=
-  legal_rule "1.1" "The current member has power to amend the operating agreement when the current operating agreement has been executed." using CurrentAmendTerms(c, serial)
-
-phrasebook CurrentDissolveTerms (c : Principal) (serial : Nat) where
-  | "The current member" => currentHolder c
-  | "dissolve the company" => fun (actor : Actor) => (.exercise actor c ⟨serial, .dissolve⟩ : Effect)
-  | "the current operating agreement has been executed" => (executed (.agreement c .current) : Cond)
-
-def currentDissolve (c : Principal) (serial : Nat) : Norm :=
-  legal_rule "1.1" "The current member has power to dissolve the company when the current operating agreement has been executed." using CurrentDissolveTerms(c, serial)
+legal_powers "1.1" "Once a company's current operating agreement has been executed, its sole member has the following powers."
+    (c : Principal) (serial : Nat) : Norm using CurrentPowerTerms(c, serial) where
+  | currentBind => "To bind the company."
+  | currentAmend => "To amend the operating agreement."
+  | currentDissolve => "To dissolve the company."
 
 phrasebook CurrentTransferTerms (serial : Nat) where
-  | "The Founding Member" => currentHolder .holding
-  | "transfer the interest in the Holding Company" => fun (actor : Actor) => (.exercise actor .holding ⟨serial, .transferInterest rfl⟩ : Effect)
-  | "the current operating agreement has been executed" => (executed (.agreement .holding .current) : Cond)
+  | "the Founding Member" => MembershipTerms.«the Founding Member»
+  | "transfer the interest in the Holding Company" => fun (actor : Actor) => Effect.exercise actor .holding ⟨serial, .transferInterest rfl⟩
+  | "the Holding Company's current operating agreement has been executed" => executed (.agreement .holding .current)
 
 def currentTransfer (serial : Nat) : Norm :=
-  legal_rule "1.1" "The Founding Member has power to transfer the interest in the Holding Company when the current operating agreement has been executed." using CurrentTransferTerms(serial)
+  legal_rule "1.1" "Once the Holding Company's current operating agreement has been executed, the Founding Member has the power to transfer the interest in the Holding Company." using CurrentTransferTerms(serial)
 
 /-!
 ### 1.2 Handover

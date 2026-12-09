@@ -7,7 +7,37 @@ root = Path(__file__).resolve().parents[1]
 charter = root / "Charter.lean"
 source = charter.read_text()
 parts = re.split(r"(?ms)^(/-!\n.*?^-/)[ \t]*$", source)
-sentence = re.compile(r'^\s*legal_(?:(?:rule|limit) "([\d.]+)"|fact) "([^"\n]+\.)"', re.M)
+operative = re.compile(r'^[ \t]*legal_(rule|limit|fact|powers)\b', re.M)
+literal = re.compile(r'^[ \t]*legal_(?:(?:rule|limit|powers) "([\d.]+)"|fact) "([^"\n]+\.)"')
+items = re.compile(r'^  \| \w+ => "(To [^"\n]+\.)"$')
+
+
+def clause_text(code, number):
+    paragraphs = []
+    prose = []
+    for start in operative.finditer(code):
+        statement = code[start.start():]
+        head = literal.match(statement)
+        if not head or (head[1] and head[1] != number):
+            sys.exit(f"Unrecognized or misnumbered provision in {number}")
+        if start[1] != "powers":
+            prose.append(head[2])
+            continue
+        if prose:
+            paragraphs.append(" ".join(prose))
+            prose = []
+        declaration = statement.split("\n\n", 1)[0]
+        _, where, rows = declaration.partition(" where\n")
+        entries = [items.fullmatch(row) for row in rows.splitlines()]
+        if not where or not entries or not all(entries):
+            sys.exit(f"Unrecognized power list in {number}")
+        paragraphs.extend([head[2], "\n".join(
+            f"{n}. {item[1]}" for n, item in enumerate(entries, 1))])
+    if prose:
+        paragraphs.append(" ".join(prose))
+    return "\n\n".join(paragraphs)
+
+
 clauses = set()
 covered = 0
 for i, doc in enumerate(parts):
@@ -15,14 +45,15 @@ for i, doc in enumerate(parts):
     if not heading:
         continue
     number = heading[2]
-    rows = sentence.findall(parts[i + 1])
-    if not rows or number in clauses or any(c and c != number for c, _ in rows):
-        sys.exit(f"Missing, duplicate or misnumbered clause {number}")
-    covered += len(rows)
+    code = parts[i + 1]
+    text = clause_text(code, number)
+    if not text or number in clauses:
+        sys.exit(f"Missing or duplicate clause {number}")
+    covered += len(operative.findall(code))
     clauses.add(number)
-    parts[i] = heading[1] + "\n\n" + " ".join(text for _, text in rows) + "\n-/"
+    parts[i] = heading[1] + "\n\n" + text + "\n-/"
 
-if covered != len(sentence.findall(source)):
+if covered != len(operative.findall(source)):
     sys.exit("An operative sentence is outside a numbered clause")
 
 blocks = []
