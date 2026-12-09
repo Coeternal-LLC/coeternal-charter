@@ -115,6 +115,28 @@ def jointDecision (c : Principal) (m : Motion c) : Norm :=
 
 </details>
 
+### 1.4 Autonomy
+
+Each company is autonomous when every member of the Holding Company is an entity and every member of the Operating Company is an entity.
+
+<details><summary>Lean definitions</summary>
+
+```lean
+phrasebook AutonomyTerms (company : Principal) where
+  | "Each company" => company
+  | "autonomous" => Effect.autonomous
+  | "every member of the Holding Company is an entity" => (Term.read (Q.members .holding .entitiesOnly) : Cond)
+  | "every member of the Operating Company is an entity" => (Term.read (Q.members .operating .entitiesOnly) : Cond)
+
+def autonomyStatus (company : Principal) : Norm :=
+  legal_status "1.4" "Each company is autonomous when every member of the Holding Company is an entity and every member of the Operating Company is an entity." using AutonomyTerms(company)
+
+/- Both companies share one autonomy condition. -/
+def autonomous : Cond := (autonomyStatus .holding).condition
+```
+
+</details>
+
 ## II. Management
 
 ### 2.1 Reserved business
@@ -440,28 +462,59 @@ theorem designatedApprovers (id : String) :
 theorem codeApprover (id : String) : changeApprover (.code id) = administrativeAgent.asActor := (designatedApprovers id).1
 theorem providerApprover (id : String) : changeApprover (.provider id) = administrativeAgent.asActor := (designatedApprovers id).2.1
 theorem roleApprover (id : String) : changeApprover (.ownRole id) = administrativeAgent.asActor := (designatedApprovers id).2.2
+
+def timelockMinutes : Nat := 72 * 60
+
+def publicFor (change : Change) (minutes : Nat) : Cond :=
+  Term.atLeast .clock (.plus (.read (Q.publication change .publishedAt)) (.literal minutes))
+
+phrasebook PublicationTerms (change : Change) where
+  | "The publication period for a change" => change
+  | "complete" => Effect.publicationComplete
+  | "the same change has been public for seventy-two hours" => publicFor change timelockMinutes
+  | "autonomy has been attained" => autonomous
+  | "the same change has been public" => publicFor change 0
 ```
 
 </details>
 
 ### 4.2 Publication period
 
-A change takes effect when the Administrative Agent has authority to approve it, the Administrative Agent has signed it, and the same change has been public for seventy-two hours.
+The publication period for a change is complete if the same change has been public for seventy-two hours. The publication period for a change is complete if autonomy has not been attained and the same change has been public.
 
 <details><summary>Lean definitions</summary>
 
 ```lean
-def timelockMinutes : Nat := 72 * 60
+def fullPublication (change : Change) : Norm :=
+  legal_status "4.2" "The publication period for a change is complete if the same change has been public for seventy-two hours." using PublicationTerms(change)
 
+def foundingPublication (change : Change) : Norm :=
+  legal_status "4.2" "The publication period for a change is complete if autonomy has not been attained and the same change has been public." using PublicationTerms(change)
+
+/- Unknown autonomy cannot satisfy the founding rule, so the change waits
+for the full period. -/
+def publicationComplete (change : Change) : Cond :=
+  .either (fullPublication change).condition (foundingPublication change).condition
+```
+
+</details>
+
+### 4.3 Effect of a change
+
+A change takes effect when the Administrative Agent has authority to approve it, the Administrative Agent has signed it, and the publication period for the same change is complete.
+
+<details><summary>Lean definitions</summary>
+
+```lean
 phrasebook EffectiveChangeTerms (change : Change) where
   | "A change" => change
   | "effective" => fun (actor : Change) => (.effective actor : Effect)
   | "the Administrative Agent has authority to approve it" => ((approveChange change).condition : Cond)
   | "the Administrative Agent has signed it" => (Term.read (Q.approval change .signedApproval) : Cond)
-  | "the same change has been public for seventy-two hours" => (Term.atLeast .clock (.plus (.read (Q.publication change .publishedAt)) (.literal timelockMinutes)) : Cond)
+  | "the publication period for the same change is complete" => publicationComplete change
 
 def effectiveChange (change : Change) : Norm :=
-  legal_status "4.2" "A change takes effect when the Administrative Agent has authority to approve it, the Administrative Agent has signed it, and the same change has been public for seventy-two hours." using EffectiveChangeTerms(change)
+  legal_status "4.3" "A change takes effect when the Administrative Agent has authority to approve it, the Administrative Agent has signed it, and the publication period for the same change is complete." using EffectiveChangeTerms(change)
 
 def clearedChange (change : Change) : Cond := (effectiveChange change).condition
 ```

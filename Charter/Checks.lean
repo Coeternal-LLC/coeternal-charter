@@ -15,9 +15,24 @@ def changeRows := basis .operating ++ [
   observation (.approval (.code "a") .signedApproval) true "signed approval for a",
   observation (.publication (.code "b") .publishedAt) 100 "publication for b"]
 def publishedA := observation (.publication (.code "a") .publishedAt) 100 "publication for a" :: changeRows
+-- Autonomy evidence from the member register.
+def membersRows (holding operating : Bool) := [
+  observation (.members .holding .entitiesOnly) holding "member register, Holding Company",
+  observation (.members .operating .entitiesOnly) operating "member register, Operating Company"]
+def autonomousA := membersRows true true ++ publishedA
+def foundingA := membersRows false true ++ publishedA
 #guard (clearedChange (.code "a")).eval (records changeRows) (viewAt 5000) == none
-#guard (clearedChange (.code "a")).eval (records publishedA) (viewAt (100 + timelockMinutes - 1)) == some false
+-- After autonomy the full publication period applies.
+#guard (clearedChange (.code "a")).eval (records autonomousA) (viewAt (100 + timelockMinutes - 1)) == some false
+#guard (clearedChange (.code "a")).eval (records autonomousA) (viewAt (100 + timelockMinutes)) == some true
+-- Before autonomy an individual is still a member, so publication alone suffices.
+#guard (clearedChange (.code "a")).eval (records foundingA) (viewAt 100) == some true
+#guard (clearedChange (.code "a")).eval (records foundingA) (viewAt 99) == some false
+-- Unknown autonomy waits for the full period.
+#guard (clearedChange (.code "a")).eval (records publishedA) (viewAt 101) == none
 #guard (clearedChange (.code "a")).eval (records publishedA) (viewAt (100 + timelockMinutes)) == some true
+#guard (autonomous).eval (records (membersRows true true)) view == some true
+#guard (autonomous).eval (records (membersRows false true)) view == some false
 
 def motion (c : Principal) : Motion c := ⟨17, .appointSuccessor "candidate A"⟩
 def decision (c : Principal) := observation (.decision c (motion c) .directorResolved) true "joint resolution 17"
