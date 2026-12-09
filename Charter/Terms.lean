@@ -31,7 +31,10 @@ inductive Change | code (digest : String) | provider (migration : String) | ownR
 inductive Instrument | agreement (c : Principal) (edition : Edition) | directorCharter | agency
   | recognition (c : Principal) | jointAgency (c : Principal) | agentCompanyAgreement | trust | haltProtocol | federalDesignation (e : Entity) | externalOrder (caseId : Nat) deriving Repr, DecidableEq
 inductive Issuer | custodian (i : Instrument) | office | director | agentCompany | court | vendor | customer
-  | merchant | agent | managerRegister | memberRegister | bank deriving Repr, DecidableEq
+  | merchant | agent | managerRegister | memberRegister | bank | verifier deriving Repr, DecidableEq
+/-- Standing duties of the office once the companies are autonomous. -/
+inductive OfficeDuty | guardKeys | guardCode | recordActions | encryptPrivate | certifyCalls
+  deriving Repr, DecidableEq
 inductive Obligation | certificate (order : Nat) | print (order : Nat) | refund (order : Nat)
   | privacy (customer : Nat) | deletion (request : Nat) | annualTax (entity : Entity) (year : Nat)
   | renewal (entity : Entity) (year : Nat) deriving Repr, DecidableEq
@@ -66,7 +69,7 @@ instance : SubjectLabel Issuer := ⟨fun
   | .custodian i => s!"custodian of {display i}" | .office => "office" | .director => "Director" | .agentCompany => "Administrative Agent"
   | .court => "court" | .vendor => "vendor" | .customer => "customer" | .merchant => "merchant"
   | .agent => "registered agent" | .managerRegister => "Administrative Agent manager register"
-  | .memberRegister => "member register" | .bank => "bank"⟩
+  | .memberRegister => "member register" | .bank => "bank" | .verifier => "attestation verifier"⟩
 instance : SubjectLabel Obligation := ⟨fun
   | .certificate n => s!"certificate for order {n}" | .print n => s!"print order {n}" | .refund n => s!"refund for order {n}"
   | .privacy n => s!"confidentiality for customer {n}" | .deletion n => s!"deletion request {n}"
@@ -91,6 +94,8 @@ evidence_vocabulary Q withIssuer Issuer where
   | succession (c : Principal) (outgoing : String) fields [successorConfigured] returns .truth issuedBy .office citing "2.4"
   | approval (change : Change) fields [signedApproval] returns .truth issuedBy .agentCompany citing "IV"
   | publication (change : Change) fields [publishedAt] returns (.quantity .minutes) issuedBy .office citing "IV"
+  | attestation (key measurement : String) fields [boundToInstance] returns .truth issuedBy .verifier citing "X"
+  | preservation (migration : String) fields [articlePreserved] returns .truth issuedBy .verifier citing "X"
   | members (c : Principal) fields [entitiesOnly] returns .truth issuedBy .memberRegister citing "I"
   | incumbency (person : String) fields [agentCompanyManager] returns .truth issuedBy .managerRegister citing "V"
   | publicAct (id : Nat) (c : Entity) fields [decreeEntered, cancellationEntered] returns .truth issuedBy (.custodian (.externalOrder id)) citing "IX"
@@ -121,6 +126,7 @@ inductive Effect
   | necessaryIntermediary (task : Task) | considerTask (who : Actor) (task : Task)
   | grantor (company : Principal) | effective (change : Change)
   | autonomous (company : Principal) | publicationComplete (change : Change)
+  | officeKey (key measurement : String) | officeDuty (holder : Actor) (duty : OfficeDuty)
   | stop (holder : Actor) (order : Nat) (receiver : String) | preserveKeys (holder : Actor)
   | discharged (d : Obligation)
   | allocation (ein intermediary : String) (amount : ValuationExcess)
