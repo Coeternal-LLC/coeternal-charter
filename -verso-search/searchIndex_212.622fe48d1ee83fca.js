@@ -1,0 +1,1 @@
+window.docContents[212].resolve({"/Charter/#mod-doc-Charter-34-0":{"contents":"The terms on which the trust may pay Word remain open. The trustee role and Word's interest as payee both matter. Evidence of incumbency alone cannot authorize a payment to Word.","context":"","header":"Charter","id":"/Charter/#mod-doc-Charter-34-0"}});

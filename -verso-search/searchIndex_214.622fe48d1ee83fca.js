@@ -1,0 +1,1 @@
+window.docContents[214].resolve({"/Charter/#mod-doc-Charter-36-0":{"contents":"## VI. Halt, release and access\n\nUnder the planned halt protocol the key holders halt operations and hand assets to the receiver named in the applicable order.","context":"","header":"Charter","id":"/Charter/#mod-doc-Charter-36-0"}});

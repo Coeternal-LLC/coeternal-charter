@@ -1,0 +1,1 @@
+window.docContents[216].resolve({"/Charter/#mod-doc-Charter-38-0":{"contents":"Release follows the court's direction.","context":"","header":"Charter","id":"/Charter/#mod-doc-Charter-38-0"}});
