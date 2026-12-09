@@ -123,3 +123,11 @@ example (a : Actor) (h : currentMemberOf .operating a) : a = .holding :=
   (soleOperatingMember a).mp h
 example : currentMemberOf .holding .founder := (soleHoldingMember .founder).mpr rfl
 end Charter.Fixtures
+
+namespace Charter
+open Legislation
+example (c : Principal) (m : Motion c) :
+    (decisionWriting c m).condition = .both (recordedDecision c m) (signatureRecognition c) := rfl
+example (c : Principal) (m : Motion c) :
+    (decisionWriting c m).consequence = .memberWriting c m := rfl
+end Charter

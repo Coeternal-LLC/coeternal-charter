@@ -7,8 +7,8 @@ root = Path(__file__).resolve().parents[1]
 charter = root / "Charter.lean"
 source = charter.read_text()
 parts = re.split(r"(?ms)^(/-!\n.*?^-/)[ \t]*$", source)
-operative = re.compile(r'^[ \t]*legal_(rule|limit|fact|powers)\b', re.M)
-literal = re.compile(r'^[ \t]*legal_(?:(?:rule|limit|powers) "([\d.]+)"|fact) "([^"\n]+\.)"')
+operative = re.compile(r'^[ \t]*legal_(rule|limit|fact|powers|recognition|pair|status)\b', re.M)
+literal = re.compile(r'^[ \t]*legal_(?:(?:rule|limit|powers|recognition|pair|status) "([\d.]+)"|fact) "([^"\n]+\.)"')
 items = re.compile(r'^  \| \w+ => "(To [^"\n]+\.)"$')
 
 

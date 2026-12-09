@@ -3,7 +3,7 @@
 # Governance charter
 Working draft · 8 December 2026
 
-This charter governs the Holding Company and the Operating Company. The Administrative Agent is a separate entity. The [designation schedule](https://github.com/Coeternal-LLC/coeternal-charter/blob/main/docs/Designation%20schedule.md) identifies the three entities and the Founding Member. In clauses 7.2 and 9.2, “the entity” means each of the three entities separately. The current edition governs before handover. The launch edition governs upon execution and delivery under clause 1.2.
+This charter governs the Holding Company and the Operating Company. The Administrative Agent is a separate entity. The [designation schedule](https://github.com/Coeternal-LLC/coeternal-charter/blob/main/docs/Designation%20schedule.md) identifies the three entities and the Founding Member. Together, the two companies and the Administrative Agent are the three entities referred to in this charter. The current edition governs until the handover described in clause 1.2. The launch edition then takes effect.
 
 ## I. Membership
 
@@ -73,7 +73,7 @@ def currentTransfer (serial : Nat) : Norm :=
 
 ### 1.2 Handover
 
-The member shall act through the charter procedure when the company has executed its launch agreement and the signed transfer has been delivered.
+Once the company has executed its launch agreement and the signed transfer has been delivered, the member must follow this charter's procedure.
 
 <details><summary>Lean definitions</summary>
 
@@ -86,31 +86,31 @@ def launchAgreement (c : Principal) : Cond :=
   legal_condition "the company has executed its launch agreement and the signed transfer has been delivered" using LaunchAgreementTerms(c)
 
 phrasebook HandoverProcedureTerms (c : Principal) where
-  | "The member" => Actor.memberProcedure
-  | "act through the charter procedure" => fun (actor : Actor) => (.useProcedure actor c : Effect)
+  | "the member" => Actor.memberProcedure
+  | "follow this charter's procedure" => fun (actor : Actor) => (.useProcedure actor c : Effect)
   | "the company has executed its launch agreement" => (executed (.agreement c .launch) : Cond)
   | "the signed transfer has been delivered" => (Term.read (Q.handover .signedTransferDelivered) : Cond)
 
 def handoverProcedure (c : Principal) : Norm :=
-  legal_rule "1.2" "The member shall act through the charter procedure when the company has executed its launch agreement and the signed transfer has been delivered." using HandoverProcedureTerms(c)
+  legal_rule "1.2" "Once the company has executed its launch agreement and the signed transfer has been delivered, the member must follow this charter's procedure." using HandoverProcedureTerms(c)
 ```
 
 </details>
 
 ### 1.3 Joint resolutions
 
-The office may record a joint resolution for the company when the resolution identifies the company by motion.
+The office may record a joint resolution on behalf of a company if the resolution identifies that company's part in the motion.
 
 <details><summary>Lean definitions</summary>
 
 ```lean
 phrasebook JointDecisionTerms (c : Principal) (m : Motion c) where
   | "The office" => Actor.office
-  | "record a joint resolution for the company" => fun (actor : Actor) => (.recordPart actor c m : Effect)
-  | "the resolution identifies the company by motion" => (Term.read (Q.decision c m .directorResolved) : Cond)
+  | "record a joint resolution on behalf of a company" => fun (actor : Actor) => (.recordPart actor c m : Effect)
+  | "the resolution identifies that company's part in the motion" => (Term.read (Q.decision c m .directorResolved) : Cond)
 
 def jointDecision (c : Principal) (m : Motion c) : Norm :=
-  legal_rule "1.3" "The office may record a joint resolution for the company when the resolution identifies the company by motion." using JointDecisionTerms(c, m)
+  legal_rule "1.3" "The office may record a joint resolution on behalf of a company if the resolution identifies that company's part in the motion." using JointDecisionTerms(c, m)
 ```
 
 </details>
@@ -119,7 +119,7 @@ def jointDecision (c : Principal) (m : Motion c) : Norm :=
 
 ### 2.1 Reserved business
 
-Reserved matters comprise retention of the manager, replacement of the manager, appointment of a successor manager, amendment of the operating agreement, dissolution of the company and delegation under Article III. The member shall obtain a Director decision for the motion when the launch agreement is in effect and the motion concerns reserved business.
+Reserved matters comprise retaining the manager, replacing the manager, appointing a successor, amending the operating agreement, dissolving the company and delegating a task under Article III. The member must obtain the Director's decision on the motion when the launch agreement is in effect and the motion concerns a reserved matter.
 
 <details><summary>Lean definitions</summary>
 
@@ -146,33 +146,33 @@ def reserved {c : Principal} (b : Business c) := reservedMatter (matter b)
 
 phrasebook DirectorMattersTerms where
   | "Reserved matters" => fun m => reservedMatter m = true
-  | "retention of the manager" => Matter.retention
-  | "replacement of the manager" => Matter.replacement
-  | "appointment of a successor manager" => Matter.succession
-  | "amendment of the operating agreement" => Matter.amendment
-  | "dissolution of the company" => Matter.dissolution
-  | "delegation under Article III" => Matter.delegation
+  | "retaining the manager" => Matter.retention
+  | "replacing the manager" => Matter.replacement
+  | "appointing a successor" => Matter.succession
+  | "amending the operating agreement" => Matter.amendment
+  | "dissolving the company" => Matter.dissolution
+  | "delegating a task under Article III" => Matter.delegation
 
 theorem directorMatters :
-  legal_fact "Reserved matters comprise retention of the manager, replacement of the manager, appointment of a successor manager, amendment of the operating agreement, dissolution of the company and delegation under Article III." using DirectorMattersTerms() := by
+  legal_fact "Reserved matters comprise retaining the manager, replacing the manager, appointing a successor, amending the operating agreement, dissolving the company and delegating a task under Article III." using DirectorMattersTerms() := by
     intro m
     cases m <;> unfold DirectorMattersTerms.«Reserved matters» <;> decide
 
 phrasebook DirectorProcedureTerms (c : Principal) (m : Motion c) where
   | "The member" => Actor.memberProcedure
-  | "obtain a Director decision for the motion" => fun (actor : Actor) => (.obtainDecision actor c m : Effect)
+  | "obtain the Director's decision on the motion" => fun (actor : Actor) => (.obtainDecision actor c m : Effect)
   | "the launch agreement is in effect" => (launchAgreement c : Cond)
-  | "the motion concerns reserved business" => (Term.literal (reserved m.business) : Cond)
+  | "the motion concerns a reserved matter" => (Term.literal (reserved m.business) : Cond)
 
 def directorProcedure (c : Principal) (m : Motion c) : Norm :=
-  legal_rule "2.1" "The member shall obtain a Director decision for the motion when the launch agreement is in effect and the motion concerns reserved business." using DirectorProcedureTerms(c, m)
+  legal_rule "2.1" "The member must obtain the Director's decision on the motion when the launch agreement is in effect and the motion concerns a reserved matter." using DirectorProcedureTerms(c, m)
 ```
 
 </details>
 
 ### 2.2 Decisions and signatures
 
-The signed decision is recognized as the written act of the member when the Director has resolved the motion for the company and the office has signed the record for that motion and the company has executed its recognition instrument.
+Once the company has executed its recognition instrument, a Director decision on that company's motion counts as the member's written act if the office signs the decision record.
 
 <details><summary>Lean definitions</summary>
 
@@ -187,14 +187,15 @@ def recordedDecision (c : Principal) (m : Motion c) : Cond :=
 def signatureRecognition (c : Principal) : Cond := executed (.recognition c)
 
 phrasebook DecisionWritingTerms (c : Principal) (m : Motion c) where
-  | "The signed decision" => m
-  | "the written act of the member" => fun (actor : Motion c) => (.memberWriting c actor : Effect)
-  | "the Director has resolved the motion for the company" => (Term.read (Q.decision c m .directorResolved) : Cond)
-  | "the office has signed the record for that motion" => (Term.read (Q.signature c m .officeSignedRecord) : Cond)
-  | "the company has executed its recognition instrument" => (signatureRecognition c : Cond)
+  | "a Director decision on that company's motion" =>
+      (⟨m, .read (Q.decision c m .directorResolved)⟩ : LegalEnglish.Evidenced Q (Motion c))
+  | "the office signs the decision record" => (Term.read (Q.signature c m .officeSignedRecord) : Cond)
+  | "the member's written act" => fun (motion : Motion c) => Effect.memberWriting c motion
+  | "the company has executed its recognition instrument" => signatureRecognition c
 
 def decisionWriting (c : Principal) (m : Motion c) : Norm :=
-  legal_rule "2.2" "The signed decision is recognized as the written act of the member when the Director has resolved the motion for the company and the office has signed the record for that motion and the company has executed its recognition instrument." using DecisionWritingTerms(c, m)
+  legal_recognition "2.2" "Once the company has executed its recognition instrument, a Director decision on that company's motion counts as the member's written act if the office signs the decision record." using DecisionWritingTerms(c, m)
+
 
 def management (e : Edition) (c : Principal) (m : Motion c) : Norm := Id.run do
   if e == .current then
@@ -230,72 +231,72 @@ where
 
 ### 2.3 Ordinary business
 
-The retained manager has power to bind the company in the ordinary course when the launch agreement is in effect and the Director charter has been executed and the office register shows the manager as retained.
+The manager has power to bind the company in the ordinary course if the launch agreement is in effect, the Director charter has been executed, and the office lists the manager as retained.
 
 <details><summary>Lean definitions</summary>
 
 ```lean
 phrasebook ManagerBindsTerms (c : Principal) (manager : String) (serial : Nat) where
-  | "The retained manager" => Actor.manager manager
+  | "The manager" => Actor.manager manager
   | "bind the company in the ordinary course" => fun (actor : Actor) => (.exercise actor c ⟨serial, .bind⟩ : Effect)
   | "the launch agreement is in effect" => (launchAgreement c : Cond)
   | "the Director charter has been executed" => (executed .directorCharter : Cond)
-  | "the office register shows the manager as retained" => (Term.read (Q.hiredManager c manager .retained) : Cond)
+  | "the office lists the manager as retained" => (Term.read (Q.hiredManager c manager .retained) : Cond)
 
 def managerBinds (c : Principal) (manager : String) (serial : Nat) : Norm :=
-  legal_rule "2.3" "The retained manager has power to bind the company in the ordinary course when the launch agreement is in effect and the Director charter has been executed and the office register shows the manager as retained." using ManagerBindsTerms(c, manager, serial)
+  legal_rule "2.3" "The manager has power to bind the company in the ordinary course if the launch agreement is in effect, the Director charter has been executed, and the office lists the manager as retained." using ManagerBindsTerms(c, manager, serial)
 ```
 
 </details>
 
 ### 2.4 Replacement
 
-The replaced manager shall not undertake further tasks for the company when the office records the replacement. The office shall not assign new work to the successor when the office records the replacement and it is false that the successor has been configured.
+Once the office records the replacement, the outgoing manager must not take on further work for the company. If the office records the replacement and the successor has not been configured, the office must not give the successor new work.
 
 <details><summary>Lean definitions</summary>
 
 ```lean
 phrasebook ReplacementTerms (c : Principal) (manager : String) where
-  | "The replaced manager" => Actor.manager manager
-  | "undertake further tasks for the company" => fun (actor : Actor) => (.undertakeTasks actor c : Effect)
+  | "the outgoing manager" => Actor.manager manager
+  | "take on further work for the company" => fun (actor : Actor) => (.undertakeTasks actor c : Effect)
   | "the office records the replacement" => (Term.neg (.read (Q.hiredManager c manager .retained)) : Cond)
 
 def replacement (c : Principal) (manager : String) : Norm :=
-  legal_rule "2.4" "The replaced manager shall not undertake further tasks for the company when the office records the replacement." using ReplacementTerms(c, manager)
+  legal_rule "2.4" "Once the office records the replacement, the outgoing manager must not take on further work for the company." using ReplacementTerms(c, manager)
 
 phrasebook SuspendAssignmentsTerms (c : Principal) (manager : String) where
-  | "The office" => Actor.office
-  | "assign new work to the successor" => fun (who : Actor) => (.assignSuccessor who c : Effect)
+  | "the office" => Actor.office
+  | "give the successor new work" => fun (who : Actor) => (.assignSuccessor who c : Effect)
   | "the office records the replacement" => (.neg (.read (Q.hiredManager c manager .retained)) : Cond)
   | "the successor has been configured" => (.read (Q.succession c manager .successorConfigured) : Cond)
 
 def suspendAssignments (c : Principal) (manager : String) : Norm :=
-  legal_rule "2.4" "The office shall not assign new work to the successor when the office records the replacement and it is false that the successor has been configured." using SuspendAssignmentsTerms(c, manager)
+  legal_rule "2.4" "If the office records the replacement and the successor has not been configured, the office must not give the successor new work." using SuspendAssignmentsTerms(c, manager)
 ```
 
 </details>
 
 ### 2.5 Limits of authority
 
-The manager shall not act on the reserved motion when the motion concerns reserved business. The manager shall not impair the authority of the Director.
+The manager must not act on a motion if it concerns a reserved matter. The manager must not impair the Director's authority.
 
 <details><summary>Lean definitions</summary>
 
 ```lean
 phrasebook ManagerReservedTerms (c : Principal) (manager : String) (m : Motion c) where
   | "The manager" => Actor.manager manager
-  | "act on the reserved motion" => fun (actor : Actor) => (.exercise actor c m : Effect)
-  | "the motion concerns reserved business" => (Term.literal (reserved m.business) : Cond)
+  | "act on a motion" => fun (actor : Actor) => (.exercise actor c m : Effect)
+  | "it concerns a reserved matter" => (Term.literal (reserved m.business) : Cond)
 
 def managerReserved (c : Principal) (manager : String) (m : Motion c) : Norm :=
-  legal_rule "2.5" "The manager shall not act on the reserved motion when the motion concerns reserved business." using ManagerReservedTerms(c, manager, m)
+  legal_rule "2.5" "The manager must not act on a motion if it concerns a reserved matter." using ManagerReservedTerms(c, manager, m)
 
 phrasebook ManagerControlTerms (c : Principal) (manager : String) where
   | "The manager" => Actor.manager manager
-  | "impair the authority of the Director" => fun (actor : Actor) => (.impairDirector actor c : Effect)
+  | "impair the Director's authority" => fun (actor : Actor) => (.impairDirector actor c : Effect)
 
 def managerControl (c : Principal) (manager : String) : Norm :=
-  legal_rule "2.5" "The manager shall not impair the authority of the Director." using ManagerControlTerms(c, manager)
+  legal_rule "2.5" "The manager must not impair the Director's authority." using ManagerControlTerms(c, manager)
 ```
 
 </details>
@@ -304,7 +305,7 @@ def managerControl (c : Principal) (manager : String) : Norm :=
 
 ### 3.1 Necessity
 
-The task is recognized as requiring a human intermediary when the vendor requires a human contact or the vendor requires a human account holder or code signing lacks an independent nonhuman signer. The member shall not delegate the task to the Administrative Agent when it is false that the task requires a human intermediary.
+A task requires a human intermediary if the vendor requires a human contact, the vendor requires a human account holder, or the task is code signing without an independent nonhuman signer. The member must not delegate the task to the Administrative Agent unless the task requires a human intermediary.
 
 <details><summary>Lean definitions</summary>
 
@@ -317,14 +318,14 @@ structure TaskRequirements where
 
 
 phrasebook NecessaryIntermediaryTerms (task : Task) (r : TaskRequirements) where
-  | "The task" => task
+  | "A task" => task
   | "requiring a human intermediary" => fun (actor : Task) => (.necessaryIntermediary actor : Effect)
   | "the vendor requires a human contact" => (Term.literal r.humanContact : Cond)
   | "the vendor requires a human account holder" => (Term.literal r.humanAccount : Cond)
-  | "code signing lacks an independent nonhuman signer" => (Term.literal (task == .signCode && !r.independentNonhumanSigner) : Cond)
+  | "the task is code signing without an independent nonhuman signer" => (Term.literal (task == .signCode && !r.independentNonhumanSigner) : Cond)
 
 def necessaryIntermediary (task : Task) (r : TaskRequirements) : Norm :=
-  legal_rule "3.1" "The task is recognized as requiring a human intermediary when the vendor requires a human contact or the vendor requires a human account holder or code signing lacks an independent nonhuman signer." using NecessaryIntermediaryTerms(task, r)
+  legal_status "3.1" "A task requires a human intermediary if the vendor requires a human contact, the vendor requires a human account holder, or the task is code signing without an independent nonhuman signer." using NecessaryIntermediaryTerms(task, r)
 
 phrasebook DelegationLimitTerms (c : Principal) (task : Task) (serial : Nat) (r : TaskRequirements) where
   | "The member" => Actor.memberProcedure
@@ -332,14 +333,14 @@ phrasebook DelegationLimitTerms (c : Principal) (task : Task) (serial : Nat) (r 
   | "the task requires a human intermediary" => ((necessaryIntermediary task r).condition : Cond)
 
 def delegationLimit (c : Principal) (task : Task) (serial : Nat) (r : TaskRequirements) : Norm :=
-  legal_rule "3.1" "The member shall not delegate the task to the Administrative Agent when it is false that the task requires a human intermediary." using DelegationLimitTerms(c, task, serial, r)
+  legal_rule "3.1" "The member must not delegate the task to the Administrative Agent unless the task requires a human intermediary." using DelegationLimitTerms(c, task, serial, r)
 ```
 
 </details>
 
 ### 3.2 Eligible tasks
 
-Eligible assignments comprise service of process, administration of notices, domain administration, email administration, shared drive administration, GitHub organization administration, model access administration and code signing.
+Eligible assignments comprise service of process, handling notices, managing domains, managing email, managing the shared drive, managing the GitHub organization, managing model access and code signing.
 
 <details><summary>Lean definitions</summary>
 
@@ -347,16 +348,16 @@ Eligible assignments comprise service of process, administration of notices, dom
 phrasebook EligibleTasksTerms where
   | "Eligible assignments" => fun (_ : Task) => True
   | "service of process" => Task.service
-  | "administration of notices" => Task.service
-  | "domain administration" => Task.domain
-  | "email administration" => Task.domain
-  | "shared drive administration" => Task.drive
-  | "GitHub organization administration" => Task.gitOrg
-  | "model access administration" => Task.inference
+  | "handling notices" => Task.service
+  | "managing domains" => Task.domain
+  | "managing email" => Task.domain
+  | "managing the shared drive" => Task.drive
+  | "managing the GitHub organization" => Task.gitOrg
+  | "managing model access" => Task.inference
   | "code signing" => Task.signCode
 
 theorem eligibleTasks :
-  legal_fact "Eligible assignments comprise service of process, administration of notices, domain administration, email administration, shared drive administration, GitHub organization administration, model access administration and code signing." using EligibleTasksTerms() := by
+  legal_fact "Eligible assignments comprise service of process, handling notices, managing domains, managing email, managing the shared drive, managing the GitHub organization, managing model access and code signing." using EligibleTasksTerms() := by
     intro task
     cases task <;> unfold EligibleTasksTerms.«Eligible assignments» <;> decide
 ```
@@ -365,44 +366,43 @@ theorem eligibleTasks :
 
 ### 3.3 Individual delegations
 
-The Administrative Agent has power to perform the delegated task for the company when the member has authorized the identified task under the Director procedure.
+Once the member authorizes a specific task through the Director procedure, the Administrative Agent has power to perform that task for the company.
 
 <details><summary>Lean definitions</summary>
 
 ```lean
 phrasebook NecessaryTaskTerms (c : Principal) (task : Task) (serial : Nat) where
-  | "The Administrative Agent" => administrativeAgent
-  | "perform the delegated task for the company" => fun (actor : Entity) => (.actAsAgent actor c ⟨serial, .delegate task⟩ : Effect)
-  | "the member has authorized the identified task under the Director procedure" => ((management .launch c ⟨serial, .delegate task⟩).condition : Cond)
+  | "the Administrative Agent" => administrativeAgent
+  | "perform that task for the company" => fun (actor : Entity) => (.actAsAgent actor c ⟨serial, .delegate task⟩ : Effect)
+  | "the member authorizes a specific task through the Director procedure" => ((management .launch c ⟨serial, .delegate task⟩).condition : Cond)
 
 def necessaryTask (c : Principal) (task : Task) (serial : Nat) : Norm :=
-  legal_rule "3.3" "The Administrative Agent has power to perform the delegated task for the company when the member has authorized the identified task under the Director procedure." using NecessaryTaskTerms(c, task, serial)
+  legal_rule "3.3" "Once the member authorizes a specific task through the Director procedure, the Administrative Agent has power to perform that task for the company." using NecessaryTaskTerms(c, task, serial)
 ```
 
 </details>
 
 ### 3.4 Agency instruments
 
-The Operating Company is recognized as a grantor of agency authority when its agency grant to the Administrative Agent has been executed. The Holding Company is recognized as a grantor of agency authority when its agency grant to the Administrative Agent has been executed.
+Each company is a grantor of authority to the Administrative Agent when its own agency grant has been executed.
 
 <details><summary>Lean definitions</summary>
 
 ```lean
-phrasebook AgencyOperatingTerms where
-  | "The Operating Company" => Principal.operating
-  | "a grantor of agency authority" => fun (actor : Principal) => (.grantor actor : Effect)
-  | "its agency grant to the Administrative Agent has been executed" => (executed .agency : Cond)
+def agencyInstrument : Principal → Instrument
+  | .operating => .agency
+  | .holding => .jointAgency .holding
 
-def agencyOperating : Norm :=
-  legal_rule "3.4" "The Operating Company is recognized as a grantor of agency authority when its agency grant to the Administrative Agent has been executed." using AgencyOperatingTerms()
+phrasebook AgencyTerms (company : Principal) where
+  | "Each company" => company
+  | "a grantor of authority to the Administrative Agent" => Effect.grantor
+  | "its own agency grant has been executed" => executed (agencyInstrument company)
 
-phrasebook AgencyHoldingTerms where
-  | "The Holding Company" => Principal.holding
-  | "a grantor of agency authority" => fun (actor : Principal) => (.grantor actor : Effect)
-  | "its agency grant to the Administrative Agent has been executed" => (executed (.jointAgency .holding) : Cond)
+def companyAgency (company : Principal) : Norm :=
+  legal_status "3.4" "Each company is a grantor of authority to the Administrative Agent when its own agency grant has been executed." using AgencyTerms(company)
 
-def agencyHolding : Norm :=
-  legal_rule "3.4" "The Holding Company is recognized as a grantor of agency authority when its agency grant to the Administrative Agent has been executed." using AgencyHoldingTerms()
+def agencyOperating := companyAgency .operating
+def agencyHolding := companyAgency .holding
 ```
 
 </details>
@@ -411,7 +411,7 @@ def agencyHolding : Norm :=
 
 ### 4.1 Approving authority
 
-The Administrative Agent has power to approve the proposed change when the Operating Company launch agreement is in effect and the Director charter has been executed. The designated approver of an office code change is the Administrative Agent. The designated approver of a migration to a successor provider is the Administrative Agent. The designated approver of a change to the role of the Administrative Agent is the Administrative Agent.
+If the Operating Company's launch agreement is in effect and the Director charter has been executed, the Administrative Agent has power to approve the proposed change. The Administrative Agent is the designated approver for office code changes, migrations to a successor provider and changes to its own role.
 
 <details><summary>Lean definitions</summary>
 
@@ -419,41 +419,34 @@ The Administrative Agent has power to approve the proposed change when the Opera
 def changeApprover (_ : Change) : Actor := administrativeAgent.asActor
 
 phrasebook ApproveChangeTerms (change : Change) where
-  | "The Administrative Agent" => changeApprover change
+  | "the Administrative Agent" => changeApprover change
   | "approve the proposed change" => fun (actor : Actor) => (.approve actor change : Effect)
-  | "the Operating Company launch agreement is in effect" => (launchAgreement .operating : Cond)
+  | "the Operating Company's launch agreement is in effect" => (launchAgreement .operating : Cond)
   | "the Director charter has been executed" => (executed .directorCharter : Cond)
 
 def approveChange (change : Change) : Norm :=
-  legal_rule "4.1" "The Administrative Agent has power to approve the proposed change when the Operating Company launch agreement is in effect and the Director charter has been executed." using ApproveChangeTerms(change)
+  legal_rule "4.1" "If the Operating Company's launch agreement is in effect and the Director charter has been executed, the Administrative Agent has power to approve the proposed change." using ApproveChangeTerms(change)
 
-phrasebook CodeApproverTerms (id : String) where
-  | "The designated approver of an office code change" => changeApprover (.code id)
-  | "the Administrative Agent" => administrativeAgent.asActor
+phrasebook ChangeApprovers (id : String) where
+  | "The Administrative Agent" => administrativeAgent.asActor
+  | "designated approver" => changeApprover
+  | "office code changes" => Change.code id
+  | "migrations to a successor provider" => Change.provider id
+  | "changes to its own role" => Change.ownRole id
 
-theorem codeApprover (id : String) :
-  legal_fact "The designated approver of an office code change is the Administrative Agent." using CodeApproverTerms(id) := rfl
+theorem designatedApprovers (id : String) :
+  legal_fact "The Administrative Agent is the designated approver for office code changes, migrations to a successor provider and changes to its own role." using ChangeApprovers(id) := ⟨rfl, rfl, rfl⟩
 
-phrasebook ProviderApproverTerms (id : String) where
-  | "The designated approver of a migration to a successor provider" => changeApprover (.provider id)
-  | "the Administrative Agent" => administrativeAgent.asActor
-
-theorem providerApprover (id : String) :
-  legal_fact "The designated approver of a migration to a successor provider is the Administrative Agent." using ProviderApproverTerms(id) := rfl
-
-phrasebook RoleApproverTerms (id : String) where
-  | "The designated approver of a change to the role of the Administrative Agent" => changeApprover (.ownRole id)
-  | "the Administrative Agent" => administrativeAgent.asActor
-
-theorem roleApprover (id : String) :
-  legal_fact "The designated approver of a change to the role of the Administrative Agent is the Administrative Agent." using RoleApproverTerms(id) := rfl
+theorem codeApprover (id : String) : changeApprover (.code id) = administrativeAgent.asActor := (designatedApprovers id).1
+theorem providerApprover (id : String) : changeApprover (.provider id) = administrativeAgent.asActor := (designatedApprovers id).2.1
+theorem roleApprover (id : String) : changeApprover (.ownRole id) = administrativeAgent.asActor := (designatedApprovers id).2.2
 ```
 
 </details>
 
 ### 4.2 Publication period
 
-The change is recognized as effective when the approving authority is established and the Administrative Agent has signed the change and the same change has been public for seventy-two hours.
+A change takes effect when the Administrative Agent has authority to approve it, the Administrative Agent has signed it, and the same change has been public for seventy-two hours.
 
 <details><summary>Lean definitions</summary>
 
@@ -461,14 +454,14 @@ The change is recognized as effective when the approving authority is establishe
 def timelockMinutes : Nat := 72 * 60
 
 phrasebook EffectiveChangeTerms (change : Change) where
-  | "The change" => change
+  | "A change" => change
   | "effective" => fun (actor : Change) => (.effective actor : Effect)
-  | "the approving authority is established" => ((approveChange change).condition : Cond)
-  | "the Administrative Agent has signed the change" => (Term.read (Q.approval change .signedApproval) : Cond)
+  | "the Administrative Agent has authority to approve it" => ((approveChange change).condition : Cond)
+  | "the Administrative Agent has signed it" => (Term.read (Q.approval change .signedApproval) : Cond)
   | "the same change has been public for seventy-two hours" => (Term.atLeast .clock (.plus (.read (Q.publication change .publishedAt)) (.literal timelockMinutes)) : Cond)
 
 def effectiveChange (change : Change) : Norm :=
-  legal_rule "4.2" "The change is recognized as effective when the approving authority is established and the Administrative Agent has signed the change and the same change has been public for seventy-two hours." using EffectiveChangeTerms(change)
+  legal_status "4.2" "A change takes effect when the Administrative Agent has authority to approve it, the Administrative Agent has signed it, and the same change has been public for seventy-two hours." using EffectiveChangeTerms(change)
 
 def clearedChange (change : Change) : Cond := (effectiveChange change).condition
 ```
@@ -479,52 +472,45 @@ def clearedChange (change : Change) : Cond := (effectiveChange change).condition
 
 ### 5.1 Settlor powers
 
-The Operating Company has power to amend the trust when the trust instrument has been executed. The Operating Company has power to revoke the trust when the trust instrument has been executed.
+Once the trust instrument has been executed, the Operating Company has power to amend the trust and to revoke it.
 
 <details><summary>Lean definitions</summary>
 
 ```lean
 phrasebook SettlorTerms where
-  | "The Operating Company" => Actor.operating
-  | "amend the trust" => fun (actor : Actor) => (.amendTrust actor : Effect)
-  | "the trust instrument has been executed" => (executed .trust : Cond)
+  | "the Operating Company" => Actor.operating
+  | "amend the trust" => Effect.amendTrust
+  | "revoke it" => Effect.revokeTrust
+  | "the trust instrument has been executed" => executed .trust
 
-def settlor : Norm :=
-  legal_rule "5.1" "The Operating Company has power to amend the trust when the trust instrument has been executed." using SettlorTerms()
-
-phrasebook RevokeTerms where
-  | "The Operating Company" => Actor.operating
-  | "revoke the trust" => fun (actor : Actor) => (.revokeTrust actor : Effect)
-  | "the trust instrument has been executed" => (executed .trust : Cond)
-
-def revoke : Norm :=
-  legal_rule "5.1" "The Operating Company has power to revoke the trust when the trust instrument has been executed." using RevokeTerms()
+legal_pair "5.1" "Once the trust instrument has been executed, the Operating Company has power to amend the trust and to revoke it."
+    (settlor, revoke) : Norm using SettlorTerms()
 ```
 
 </details>
 
 ### 5.2 Trustee succession
 
-The incumbent has power to administer the trust when the trust instrument has been executed and the incumbent holds the office of manager of the Administrative Agent.
+A person has power to administer the trust if the trust instrument has been executed and that person serves as manager of the Administrative Agent.
 
 <details><summary>Lean definitions</summary>
 
 ```lean
 phrasebook TrusteeTerms (person : String) where
-  | "The incumbent" => person
+  | "A person" => person
   | "administer the trust" => fun (actor : String) => (.trustAdministration actor : Effect)
   | "the trust instrument has been executed" => (executed .trust : Cond)
-  | "the incumbent holds the office of manager of the Administrative Agent" => (Term.read (Q.incumbency person .agentCompanyManager) : Cond)
+  | "that person serves as manager of the Administrative Agent" => (Term.read (Q.incumbency person .agentCompanyManager) : Cond)
 
 def trustee (person : String) : Norm :=
-  legal_rule "5.2" "The incumbent has power to administer the trust when the trust instrument has been executed and the incumbent holds the office of manager of the Administrative Agent." using TrusteeTerms(person)
+  legal_rule "5.2" "A person has power to administer the trust if the trust instrument has been executed and that person serves as manager of the Administrative Agent." using TrusteeTerms(person)
 ```
 
 </details>
 
 ### 5.3 Conflicted payments
 
-The trustee may pay the Administrative Agent when the trust instrument authorizes the conflicted payment. The trustee may pay the Administrative Agent only when the trustee holds office.
+The trustee may pay the Administrative Agent when the trust instrument authorizes the conflicted payment. The trustee may pay the Administrative Agent only while the trustee holds office.
 
 <details><summary>Lean definitions</summary>
 
@@ -552,7 +538,7 @@ def instrumentPayment (person : String) (payment : Nat) : Norm :=
   legal_rule "5.3" "The trustee may pay the Administrative Agent when the trust instrument authorizes the conflicted payment." composing TrustNouns with TrustVerbs(person, payment)
 
 def trusteePaymentLimit (person : String) (payment : Nat) : LegalEnglish.Limit Q Effect :=
-  legal_limit "5.3" "The trustee may pay the Administrative Agent only when the trustee holds office." composing TrustNouns with TrustVerbs(person, payment)
+  legal_limit "5.3" "The trustee may pay the Administrative Agent only while the trustee holds office." composing TrustNouns with TrustVerbs(person, payment)
 
 def payAgent (person : String) (payment : Nat) : Norm :=
   (trusteePaymentLimit person payment).restrict (instrumentPayment person payment) rfl rfl
@@ -581,35 +567,27 @@ theorem trustCashIncluded :
 
 ### 6.1 Halt and delivery
 
-The key holders shall deliver the assets to the named receiver when the halt protocol has been executed and the court has ordered delivery to the named receiver. The key holders shall halt operations when the halt protocol has been executed and the court has ordered delivery to the named receiver.
+If the halt protocol has been executed and the court orders delivery to a named receiver, the key holders must halt operations and deliver the assets to that receiver.
 
 <details><summary>Lean definitions</summary>
 
 ```lean
 phrasebook HaltTerms (id : Nat) (receiver : String) where
-  | "The key holders" => Actor.keyHolders
-  | "deliver the assets to the named receiver" => fun (actor : Actor) => (.deliver actor id receiver : Effect)
-  | "the halt protocol has been executed" => (executed .haltProtocol : Cond)
-  | "the court has ordered delivery to the named receiver" => (Term.read (Q.order id receiver .haltAndDeliver) : Cond)
+  | "the key holders" => Actor.keyHolders
+  | "halt operations" => fun who => Effect.stop who id receiver
+  | "deliver the assets to that receiver" => fun who => Effect.deliver who id receiver
+  | "the halt protocol has been executed" => executed .haltProtocol
+  | "the court orders delivery to a named receiver" => (Term.read (Q.order id receiver .haltAndDeliver) : Cond)
 
-def halt (id : Nat) (receiver : String) : Norm :=
-  legal_rule "6.1" "The key holders shall deliver the assets to the named receiver when the halt protocol has been executed and the court has ordered delivery to the named receiver." using HaltTerms(id, receiver)
-
-phrasebook StopOperationsTerms (id : Nat) (receiver : String) where
-  | "The key holders" => Actor.keyHolders
-  | "halt operations" => fun (actor : Actor) => (.stop actor id receiver : Effect)
-  | "the halt protocol has been executed" => (executed .haltProtocol : Cond)
-  | "the court has ordered delivery to the named receiver" => (Term.read (Q.order id receiver .haltAndDeliver) : Cond)
-
-def stopOperations (id : Nat) (receiver : String) : Norm :=
-  legal_rule "6.1" "The key holders shall halt operations when the halt protocol has been executed and the court has ordered delivery to the named receiver." using StopOperationsTerms(id, receiver)
+legal_pair "6.1" "If the halt protocol has been executed and the court orders delivery to a named receiver, the key holders must halt operations and deliver the assets to that receiver."
+    (stopOperations, halt) (id : Nat) (receiver : String) : Norm using HaltTerms(id, receiver)
 ```
 
 </details>
 
 ### 6.2 Release of assets
 
-The key holders may release the assets to the named receiver when the halt order applies and the court has directed release to that receiver.
+The key holders may release the assets to the named receiver if the halt order applies and the court directs release to that receiver.
 
 <details><summary>Lean definitions</summary>
 
@@ -618,36 +596,36 @@ phrasebook ReleaseTerms (id : Nat) (receiver : String) where
   | "The key holders" => Actor.keyHolders
   | "release the assets to the named receiver" => fun (actor : Actor) => (.release actor id receiver : Effect)
   | "the halt order applies" => ((halt id receiver).condition : Cond)
-  | "the court has directed release to that receiver" => (Term.read (Q.order id receiver .release) : Cond)
+  | "the court directs release to that receiver" => (Term.read (Q.order id receiver .release) : Cond)
 
 def release (id : Nat) (receiver : String) : Norm :=
-  legal_rule "6.2" "The key holders may release the assets to the named receiver when the halt order applies and the court has directed release to that receiver." using ReleaseTerms(id, receiver)
+  legal_rule "6.2" "The key holders may release the assets to the named receiver if the halt order applies and the court directs release to that receiver." using ReleaseTerms(id, receiver)
 ```
 
 </details>
 
 ### 6.3 Private records
 
-The key holders shall preserve the private-record keys. The key holders may disclose the requested record to the named receiver when the halt order applies and the request identifies that record for that receiver under that order.
+The key holders must preserve the keys to private records. The key holders may give the named receiver a private record if the halt order applies and the request under that order identifies the record sought by that receiver.
 
 <details><summary>Lean definitions</summary>
 
 ```lean
 phrasebook PreserveKeysTerms where
   | "The key holders" => Actor.keyHolders
-  | "preserve the private-record keys" => fun (actor : Actor) => (.preserveKeys actor : Effect)
+  | "preserve the keys to private records" => fun (actor : Actor) => (.preserveKeys actor : Effect)
 
 def preserveKeys : Norm :=
-  legal_rule "6.3" "The key holders shall preserve the private-record keys." using PreserveKeysTerms()
+  legal_rule "6.3" "The key holders must preserve the keys to private records." using PreserveKeysTerms()
 
 phrasebook PrivateRecordTerms (id request : Nat) (receiver record : String) where
   | "The key holders" => Actor.keyHolders
-  | "disclose the requested record to the named receiver" => fun (actor : Actor) => (.disclose actor id request receiver record : Effect)
+  | "give the named receiver a private record" => fun (actor : Actor) => (.disclose actor id request receiver record : Effect)
   | "the halt order applies" => ((halt id receiver).condition : Cond)
-  | "the request identifies that record for that receiver under that order" => (Term.read (Q.access id request receiver record .recordRequested) : Cond)
+  | "the request under that order identifies the record sought by that receiver" => (Term.read (Q.access id request receiver record .recordRequested) : Cond)
 
 def privateRecord (id request : Nat) (receiver record : String) : Norm :=
-  legal_rule "6.3" "The key holders may disclose the requested record to the named receiver when the halt order applies and the request identifies that record for that receiver under that order." using PrivateRecordTerms(id, request, receiver, record)
+  legal_rule "6.3" "The key holders may give the named receiver a private record if the halt order applies and the request under that order identifies the record sought by that receiver." using PrivateRecordTerms(id, request, receiver, record)
 ```
 
 </details>
@@ -656,77 +634,77 @@ def privateRecord (id request : Nat) (receiver record : String) : Norm :=
 
 ### 7.1 Customer obligations
 
-The Operating Company shall issue the certificate as a signed company log entry when the customer has paid for the certificate. The Operating Company shall fulfill the order through the print provider when the customer has paid for the print order. The Operating Company shall refund the order when the order has failed. The Operating Company shall keep the customer data confidential when the company holds the customer data. The Operating Company shall delete the customer data when the company has received a deletion request and the deletion terms have been settled.
+Once a customer pays for a certificate, the Operating Company must issue it as a signed entry in the company log. Once a customer pays for a print order, the company must fulfill it through its print provider. If an order fails, the company must refund it. The company must keep customer data confidential while it holds that data. If the company receives a deletion request and the deletion terms have been settled, the company must delete the customer data covered by that request.
 
 <details><summary>Lean definitions</summary>
 
 ```lean
 phrasebook CertificateDutyTerms (id : Nat) where
-  | "The Operating Company" => Entity.operating
-  | "issue the certificate as a signed company log entry" => fun (actor : Entity) => (.perform actor (.certificate id) : Effect)
-  | "the customer has paid for the certificate" => (Term.read (Q.sale id .certificatePaid) : Cond)
+  | "the Operating Company" => Entity.operating
+  | "issue it as a signed entry in the company log" => fun (actor : Entity) => (.perform actor (.certificate id) : Effect)
+  | "a customer pays for a certificate" => (Term.read (Q.sale id .certificatePaid) : Cond)
 
 def certificateDuty (id : Nat) : Norm :=
-  legal_rule "7.1" "The Operating Company shall issue the certificate as a signed company log entry when the customer has paid for the certificate." using CertificateDutyTerms(id)
+  legal_rule "7.1" "Once a customer pays for a certificate, the Operating Company must issue it as a signed entry in the company log." using CertificateDutyTerms(id)
 
 phrasebook PrintDutyTerms (id : Nat) where
-  | "The Operating Company" => Entity.operating
-  | "fulfill the order through the print provider" => fun (actor : Entity) => (.perform actor (.print id) : Effect)
-  | "the customer has paid for the print order" => (Term.read (Q.sale id .printPaid) : Cond)
+  | "the company" => Entity.operating
+  | "fulfill it through its print provider" => fun (actor : Entity) => (.perform actor (.print id) : Effect)
+  | "a customer pays for a print order" => (Term.read (Q.sale id .printPaid) : Cond)
 
 def printDuty (id : Nat) : Norm :=
-  legal_rule "7.1" "The Operating Company shall fulfill the order through the print provider when the customer has paid for the print order." using PrintDutyTerms(id)
+  legal_rule "7.1" "Once a customer pays for a print order, the company must fulfill it through its print provider." using PrintDutyTerms(id)
 
 phrasebook RefundDutyTerms (id : Nat) where
-  | "The Operating Company" => Entity.operating
-  | "refund the order" => fun (actor : Entity) => (.perform actor (.refund id) : Effect)
-  | "the order has failed" => (Term.read (Q.sale id .orderFailed) : Cond)
+  | "the company" => Entity.operating
+  | "refund it" => fun (actor : Entity) => (.perform actor (.refund id) : Effect)
+  | "an order fails" => (Term.read (Q.sale id .orderFailed) : Cond)
 
 def refundDuty (id : Nat) : Norm :=
-  legal_rule "7.1" "The Operating Company shall refund the order when the order has failed." using RefundDutyTerms(id)
+  legal_rule "7.1" "If an order fails, the company must refund it." using RefundDutyTerms(id)
 
 phrasebook PrivacyDutyTerms (id : Nat) where
-  | "The Operating Company" => Entity.operating
-  | "keep the customer data confidential" => fun (actor : Entity) => (.perform actor (.privacy id) : Effect)
-  | "the company holds the customer data" => (Term.read (Q.customerData id .held) : Cond)
+  | "The company" => Entity.operating
+  | "keep customer data confidential" => fun (actor : Entity) => (.perform actor (.privacy id) : Effect)
+  | "it holds that data" => (Term.read (Q.customerData id .held) : Cond)
 
 def privacyDuty (id : Nat) : Norm :=
-  legal_rule "7.1" "The Operating Company shall keep the customer data confidential when the company holds the customer data." using PrivacyDutyTerms(id)
+  legal_rule "7.1" "The company must keep customer data confidential while it holds that data." using PrivacyDutyTerms(id)
 
 phrasebook DeletionDutyTerms (id : Nat) where
-  | "The Operating Company" => Entity.operating
-  | "delete the customer data" => fun (actor : Entity) => (.perform actor (.deletion id) : Effect)
-  | "the company has received a deletion request" => (Term.read (Q.deletionRequest id .received) : Cond)
+  | "the company" => Entity.operating
+  | "delete the customer data covered by that request" => fun (actor : Entity) => (.perform actor (.deletion id) : Effect)
+  | "the company receives a deletion request" => (Term.read (Q.deletionRequest id .received) : Cond)
   | "the deletion terms have been settled" => (Issue.deletion.unresolved : Cond)
 
 def deletionDuty (id : Nat) : Norm :=
-  legal_rule "7.1" "The Operating Company shall delete the customer data when the company has received a deletion request and the deletion terms have been settled." using DeletionDutyTerms(id)
+  legal_rule "7.1" "If the company receives a deletion request and the deletion terms have been settled, the company must delete the customer data covered by that request." using DeletionDutyTerms(id)
 ```
 
 </details>
 
 ### 7.2 Annual obligations
 
-The Holding Company shall pay the annual Delaware tax for the entity when the annual tax is due for the entity. The Administrative Agent shall renew the registered agent for the entity when the renewal is due for the entity.
+The Holding Company must pay each entity's annual Delaware tax when it falls due. The Administrative Agent must renew each entity's registered agent when renewal falls due.
 
 <details><summary>Lean definitions</summary>
 
 ```lean
 phrasebook AnnualTaxDutyTerms (e : Entity) (year : Nat) where
   | "The Holding Company" => Entity.holding
-  | "pay the annual Delaware tax for the entity" => fun (actor : Entity) => (.perform actor (.annualTax e year) : Effect)
-  | "the annual tax is due for the entity" => (Term.read (Q.calendar e year .annualTaxDue) : Cond)
+  | "pay each entity's annual Delaware tax" => fun (actor : Entity) => (.perform actor (.annualTax e year) : Effect)
+  | "it falls due" => (Term.read (Q.calendar e year .annualTaxDue) : Cond)
 
 def annualTaxDuty (e : Entity) (year : Nat) : Norm :=
-  legal_rule "7.2" "The Holding Company shall pay the annual Delaware tax for the entity when the annual tax is due for the entity." using AnnualTaxDutyTerms(e, year)
+  legal_rule "7.2" "The Holding Company must pay each entity's annual Delaware tax when it falls due." using AnnualTaxDutyTerms(e, year)
 
 phrasebook RenewalDutyTerms (e : Entity) (year : Nat) where
   | "The Administrative Agent" => administrativeAgent
-  | "renew the registered agent for the entity" => fun (actor : Entity) => (.perform actor (.renewal e year) : Effect)
-  | "the renewal is due for the entity" => (Term.read (Q.calendar e year .agentRenewalDue) : Cond)
+  | "renew each entity's registered agent" => fun (actor : Entity) => (.perform actor (.renewal e year) : Effect)
+  | "renewal falls due" => (Term.read (Q.calendar e year .agentRenewalDue) : Cond)
 
 def renewalDuty (e : Entity) (year : Nat) : Norm :=
-  legal_rule "7.2" "The Administrative Agent shall renew the registered agent for the entity when the renewal is due for the entity." using RenewalDutyTerms(e, year)
+  legal_rule "7.2" "The Administrative Agent must renew each entity's registered agent when renewal falls due." using RenewalDutyTerms(e, year)
 
 def duty : Obligation → Norm
   | .certificate id => certificateDuty id
@@ -742,18 +720,18 @@ def duty : Obligation → Norm
 
 ### 7.3 Discharge
 
-The obligation is recognized as discharged by performance when performance of that obligation is on record. The effect of a halt on outstanding duties is continuation of the same duties.
+An obligation is discharged by performance when the record shows that it has been performed. The duties outstanding after a halt are the duties outstanding before it.
 
 <details><summary>Lean definitions</summary>
 
 ```lean
 phrasebook DischargeTerms (d : Obligation) where
-  | "The obligation" => d
+  | "An obligation" => d
   | "discharged by performance" => fun (actor : Obligation) => (.discharged actor : Effect)
-  | "performance of that obligation is on record" => (Term.read (Q.performance d .performed) : Cond)
+  | "the record shows that it has been performed" => (Term.read (Q.performance d .performed) : Cond)
 
 def discharge (d : Obligation) : Norm :=
-  legal_rule "7.3" "The obligation is recognized as discharged by performance when performance of that obligation is on record." using DischargeTerms(d)
+  legal_status "7.3" "An obligation is discharged by performance when the record shows that it has been performed." using DischargeTerms(d)
 
 def DutyHistory (b : Book) (v : View Unit) :=
   Workflow (fun d => Established b v (duty d).condition)
@@ -766,11 +744,11 @@ def preserveAfterHalt (b : Book) (v : View Unit) (ds : List Obligation) :
     DutyHistory b v ds (dutiesAfterHalt ds) := .unchanged ds
 
 phrasebook HaltDischargeTerms where
-  | "The effect of a halt on outstanding duties" => dutiesAfterHalt
-  | "continuation of the same duties" => id (α := List Obligation)
+  | "The duties outstanding after a halt" => dutiesAfterHalt
+  | "the duties outstanding before it" => id (α := List Obligation)
 
 theorem haltDischarge :
-  legal_fact "The effect of a halt on outstanding duties is continuation of the same duties." using HaltDischargeTerms() := rfl
+  legal_fact "The duties outstanding after a halt are the duties outstanding before it." using HaltDischargeTerms() := rfl
 ```
 
 </details>
@@ -779,7 +757,7 @@ theorem haltDischarge :
 
 ### 8.1 Title to assets
 
-The recorded owner of an order address is the Operating Company. The recorded owner of the operating wallet is the Operating Company. The recorded owner of the holding wallet is the Holding Company. The recorded owner of the administrative dollar account is the Administrative Agent. The recorded owner of the trust account is the trust. The recorded owner of the office treasury is undetermined. The recorded owner of the overflow wallet is undetermined. The recorded owner of the gas reserve is undetermined.
+The Operating Company is the recorded owner of each order address and the operating wallet. The Holding Company is the recorded owner of the holding wallet. The Administrative Agent is the recorded owner of the administrative dollar account. The trust is the recorded owner of the trust account. No owner is recorded for the office treasury, the overflow wallet and the gas reserve.
 
 <details><summary>Lean definitions</summary>
 
@@ -791,68 +769,49 @@ def scheduledOwner : Asset → Option Owner
   | .trustUSD => some .trust
   | .treasury | .overflow | .gas => none
 
-phrasebook OrderTitleTerms (id : Nat) where
-  | "The recorded owner of an order address" => scheduledOwner (.orderAddress id)
-  | "the Operating Company" => (some (.entity .operating) : Option Owner)
+phrasebook RecordedTitles (id : Nat) where
+  | "recorded owner" => scheduledOwner
+  | "The Operating Company" => (some (.entity .operating) : Option Owner)
+  | "The Holding Company" => (some (.entity .holding) : Option Owner)
+  | "The Administrative Agent" => (some (.entity administrativeAgent) : Option Owner)
+  | "The trust" => (some .trust : Option Owner)
+  | "No owner" => (none : Option Owner)
+  | "each order address" => Asset.orderAddress id
+  | "the operating wallet" => Asset.operatingWallet
+  | "the holding wallet" => Asset.holdingWallet
+  | "the administrative dollar account" => Asset.agentCompanyUSD
+  | "the trust account" => Asset.trustUSD
+  | "the office treasury" => Asset.treasury
+  | "the overflow wallet" => Asset.overflow
+  | "the gas reserve" => Asset.gas
 
-theorem orderTitle (id : Nat) :
-  legal_fact "The recorded owner of an order address is the Operating Company." using OrderTitleTerms(id) := rfl
-
-phrasebook OperatingTitleTerms where
-  | "The recorded owner of the operating wallet" => scheduledOwner .operatingWallet
-  | "the Operating Company" => (some (.entity .operating) : Option Owner)
-
-theorem operatingTitle :
-  legal_fact "The recorded owner of the operating wallet is the Operating Company." using OperatingTitleTerms() := rfl
-
-phrasebook HoldingTitleTerms where
-  | "The recorded owner of the holding wallet" => scheduledOwner .holdingWallet
-  | "the Holding Company" => (some (.entity .holding) : Option Owner)
+theorem operatingTitles (id : Nat) :
+  legal_fact "The Operating Company is the recorded owner of each order address and the operating wallet." using RecordedTitles(id) := ⟨rfl, rfl⟩
 
 theorem holdingTitle :
-  legal_fact "The recorded owner of the holding wallet is the Holding Company." using HoldingTitleTerms() := rfl
-
-phrasebook AgentTitleTerms where
-  | "The recorded owner of the administrative dollar account" => scheduledOwner .agentCompanyUSD
-  | "the Administrative Agent" => (some (.entity administrativeAgent) : Option Owner)
+  legal_fact "The Holding Company is the recorded owner of the holding wallet." using RecordedTitles(0) := rfl
 
 theorem agentTitle :
-  legal_fact "The recorded owner of the administrative dollar account is the Administrative Agent." using AgentTitleTerms() := rfl
-
-phrasebook TrustTitleTerms where
-  | "The recorded owner of the trust account" => scheduledOwner .trustUSD
-  | "the trust" => (some .trust : Option Owner)
+  legal_fact "The Administrative Agent is the recorded owner of the administrative dollar account." using RecordedTitles(0) := rfl
 
 theorem trustTitle :
-  legal_fact "The recorded owner of the trust account is the trust." using TrustTitleTerms() := rfl
+  legal_fact "The trust is the recorded owner of the trust account." using RecordedTitles(0) := rfl
 
-phrasebook TreasuryTitleTerms where
-  | "The recorded owner of the office treasury" => scheduledOwner .treasury
-  | "undetermined" => (none : Option Owner)
+theorem undeterminedTitles :
+  legal_fact "No owner is recorded for the office treasury, the overflow wallet and the gas reserve." using RecordedTitles(0) := ⟨rfl, rfl, rfl⟩
 
-theorem treasuryTitle :
-  legal_fact "The recorded owner of the office treasury is undetermined." using TreasuryTitleTerms() := rfl
-
-phrasebook OverflowTitleTerms where
-  | "The recorded owner of the overflow wallet" => scheduledOwner .overflow
-  | "undetermined" => (none : Option Owner)
-
-theorem overflowTitle :
-  legal_fact "The recorded owner of the overflow wallet is undetermined." using OverflowTitleTerms() := rfl
-
-phrasebook GasTitleTerms where
-  | "The recorded owner of the gas reserve" => scheduledOwner .gas
-  | "undetermined" => (none : Option Owner)
-
-theorem gasTitle :
-  legal_fact "The recorded owner of the gas reserve is undetermined." using GasTitleTerms() := rfl
+theorem orderTitle (id : Nat) : scheduledOwner (.orderAddress id) = some (.entity .operating) := (operatingTitles id).1
+theorem operatingTitle : scheduledOwner .operatingWallet = some (.entity .operating) := (operatingTitles 0).2
+theorem treasuryTitle : scheduledOwner .treasury = none := undeterminedTitles.1
+theorem overflowTitle : scheduledOwner .overflow = none := undeterminedTitles.2.1
+theorem gasTitle : scheduledOwner .gas = none := undeterminedTitles.2.2
 ```
 
 </details>
 
 ### 8.2 Charitable overflow
 
-The distribution threshold is two hundred fifty thousand dollars. The combined valuation is office-valued crypto plus bank-reported cash. The excess is recognized as payable to GiveDirectly through Endaoment when combined holdings exceed the distribution threshold. The member shall not amend the charitable overflow rule.
+The distribution threshold is two hundred fifty thousand dollars. The combined value of the holdings is the value of crypto as determined by the office plus the cash balance reported by the bank. If combined holdings exceed the distribution threshold, the excess is payable to GiveDirectly through Endaoment. The member must not amend the charitable overflow rule.
 
 <details><summary>Lean definitions</summary>
 
@@ -888,52 +847,52 @@ theorem thresholdAmount :
   legal_fact "The distribution threshold is two hundred fifty thousand dollars." using ThresholdAmountTerms() := rfl
 
 phrasebook ValuationSourcesTerms (snapshot : Nat) where
-  | "The combined valuation" => holdingsCents snapshot
-  | "office-valued crypto" => (.read (Q.cryptoHoldings snapshot .usdCents) : Term Q (.quantity .cents))
-  | "bank-reported cash" => (.read (Q.cashHoldings snapshot .usdCents) : Term Q (.quantity .cents))
+  | "The combined value of the holdings" => holdingsCents snapshot
+  | "the value of crypto as determined by the office" => (.read (Q.cryptoHoldings snapshot .usdCents) : Term Q (.quantity .cents))
+  | "the cash balance reported by the bank" => (.read (Q.cashHoldings snapshot .usdCents) : Term Q (.quantity .cents))
 
 theorem valuationSources (snapshot : Nat) :
-  legal_fact "The combined valuation is office-valued crypto plus bank-reported cash." using ValuationSourcesTerms(snapshot) := rfl
+  legal_fact "The combined value of the holdings is the value of crypto as determined by the office plus the cash balance reported by the bank." using ValuationSourcesTerms(snapshot) := rfl
 
 def allocationAmount : Effect → Option (Term Q (.quantity .cents))
   | .allocation _ _ (.forSnapshot valuation) => some (overflowCents valuation)
   | _ => none
 
 phrasebook OverflowAllocationTerms (snapshot : Nat) where
-  | "The excess" => ValuationExcess.forSnapshot snapshot
+  | "the excess" => ValuationExcess.forSnapshot snapshot
   | "payable to GiveDirectly through Endaoment" => fun (excess : ValuationExcess) => (.allocation "27-1661997" "Endaoment" excess : Effect)
   | "combined holdings" => holdingsCents snapshot
   | "the distribution threshold" => (.literal overflowThresholdCents : Term Q (.quantity .cents))
 
 def overflowAllocation (snapshot : Nat) : Norm :=
-  legal_rule "8.2" "The excess is recognized as payable to GiveDirectly through Endaoment when combined holdings exceed the distribution threshold." using OverflowAllocationTerms(snapshot)
+  legal_status "8.2" "If combined holdings exceed the distribution threshold, the excess is payable to GiveDirectly through Endaoment." using OverflowAllocationTerms(snapshot)
 
 phrasebook EntrenchmentTerms where
   | "The member" => Actor.memberProcedure
   | "amend the charitable overflow rule" => fun (actor : Actor) => (.amendOverflow actor : Effect)
 
 def entrenchment : Norm :=
-  legal_rule "8.2" "The member shall not amend the charitable overflow rule." using EntrenchmentTerms()
+  legal_rule "8.2" "The member must not amend the charitable overflow rule." using EntrenchmentTerms()
 ```
 
 </details>
 
 ### 8.3 Distribution
 
-The office may distribute the excess under this article only when combined holdings exceed the distribution threshold and title to the holdings has been settled.
+The office may distribute the excess only when combined holdings exceed the distribution threshold and title to those holdings has been settled.
 
 <details><summary>Lean definitions</summary>
 
 ```lean
 phrasebook OverflowDistributionTerms (snapshot : Nat) where
   | "The office" => Actor.office
-  | "distribute the excess under this article" => fun (actor : Actor) => (.distribute actor snapshot : Effect)
+  | "distribute the excess" => fun (actor : Actor) => (.distribute actor snapshot : Effect)
   | "combined holdings" => holdingsCents snapshot
   | "the distribution threshold" => (.literal overflowThresholdCents : Term Q (.quantity .cents))
-  | "title to the holdings has been settled" => (Issue.treasuryTitle.unresolved : Cond)
+  | "title to those holdings has been settled" => (Issue.treasuryTitle.unresolved : Cond)
 
 def distributionLimit (snapshot : Nat) : LegalEnglish.Limit Q Effect :=
-  legal_limit "8.3" "The office may distribute the excess under this article only when combined holdings exceed the distribution threshold and title to the holdings has been settled." using OverflowDistributionTerms(snapshot)
+  legal_limit "8.3" "The office may distribute the excess only when combined holdings exceed the distribution threshold and title to those holdings has been settled." using OverflowDistributionTerms(snapshot)
 
 def distributableOverflow (snapshot : Nat) : Cond := (distributionLimit snapshot).required
 ```
@@ -944,62 +903,62 @@ def distributableOverflow (snapshot : Nat) : Cond := (distributionLimit snapshot
 
 ### 9.1 Representation of the Administrative Agent
 
-The Founding Member has power to bind the Administrative Agent when the Administrative Agent has executed its operating agreement.
+Once the Administrative Agent has executed its operating agreement, the Founding Member has power to bind it.
 
 <details><summary>Lean definitions</summary>
 
 ```lean
 phrasebook BindAgentTerms where
-  | "The Founding Member" => Actor.founder
-  | "bind the Administrative Agent" => fun (actor : Actor) => (.bindAgent actor : Effect)
+  | "the Founding Member" => Actor.founder
+  | "bind it" => fun (actor : Actor) => (.bindAgent actor : Effect)
   | "the Administrative Agent has executed its operating agreement" => (executed .agentCompanyAgreement : Cond)
 
 def bindAgent : Norm :=
-  legal_rule "9.1" "The Founding Member has power to bind the Administrative Agent when the Administrative Agent has executed its operating agreement." using BindAgentTerms()
+  legal_rule "9.1" "Once the Administrative Agent has executed its operating agreement, the Founding Member has power to bind it." using BindAgentTerms()
 ```
 
 </details>
 
 ### 9.2 Federal designations
 
-The Founding Member is recognized as the responsible party for the entity when that entity has executed its federal designation.
+Once an entity has executed its federal designation, the Founding Member is its responsible party for federal tax identification.
 
 <details><summary>Lean definitions</summary>
 
 ```lean
 phrasebook EinPartyTerms (e : Entity) where
-  | "The Founding Member" => Actor.founder
-  | "the responsible party for the entity" => fun (actor : Actor) => (.einParty actor e : Effect)
-  | "that entity has executed its federal designation" => (executed (.federalDesignation e) : Cond)
+  | "the Founding Member" => Actor.founder
+  | "its responsible party for federal tax identification" => fun (actor : Actor) => (.einParty actor e : Effect)
+  | "an entity has executed its federal designation" => (executed (.federalDesignation e) : Cond)
 
 def einParty (e : Entity) : Norm :=
-  legal_rule "9.2" "The Founding Member is recognized as the responsible party for the entity when that entity has executed its federal designation." using EinPartyTerms(e)
+  legal_status "9.2" "Once an entity has executed its federal designation, the Founding Member is its responsible party for federal tax identification." using EinPartyTerms(e)
 ```
 
 </details>
 
 ### 9.3 Public acts
 
-The Court of Chancery is recognized as the source of the dissolution decree when the decree has been entered for the entity. The Attorney General is recognized as the source of the certificate cancellation when the cancellation has been entered for the entity.
+Once a dissolution decree has been entered for an entity, the Court of Chancery is the source of that decree. Once cancellation of an entity's certificate has been entered, the Attorney General is the source of that cancellation.
 
 <details><summary>Lean definitions</summary>
 
 ```lean
 phrasebook JudicialDecreeTerms (id : Nat) (c : Entity) where
-  | "The Court of Chancery" => Actor.chancery
-  | "the source of the dissolution decree" => fun (actor : Actor) => (.judicialDecree actor id c : Effect)
-  | "the decree has been entered for the entity" => (Term.read (Q.publicAct id c .decreeEntered) : Cond)
+  | "the Court of Chancery" => Actor.chancery
+  | "the source of that decree" => fun (actor : Actor) => (.judicialDecree actor id c : Effect)
+  | "a dissolution decree has been entered for an entity" => (Term.read (Q.publicAct id c .decreeEntered) : Cond)
 
 def judicialDecree (id : Nat) (c : Entity) : Norm :=
-  legal_rule "9.3" "The Court of Chancery is recognized as the source of the dissolution decree when the decree has been entered for the entity." using JudicialDecreeTerms(id, c)
+  legal_status "9.3" "Once a dissolution decree has been entered for an entity, the Court of Chancery is the source of that decree." using JudicialDecreeTerms(id, c)
 
 phrasebook CancellationTerms (id : Nat) (c : Entity) where
-  | "The Attorney General" => Actor.attorneyGeneral
-  | "the source of the certificate cancellation" => fun (actor : Actor) => (.cancelCertificate actor id c : Effect)
-  | "the cancellation has been entered for the entity" => (Term.read (Q.publicAct id c .cancellationEntered) : Cond)
+  | "the Attorney General" => Actor.attorneyGeneral
+  | "the source of that cancellation" => fun (actor : Actor) => (.cancelCertificate actor id c : Effect)
+  | "cancellation of an entity's certificate has been entered" => (Term.read (Q.publicAct id c .cancellationEntered) : Cond)
 
 def cancellation (id : Nat) (c : Entity) : Norm :=
-  legal_rule "9.3" "The Attorney General is recognized as the source of the certificate cancellation when the cancellation has been entered for the entity." using CancellationTerms(id, c)
+  legal_status "9.3" "Once cancellation of an entity's certificate has been entered, the Attorney General is the source of that cancellation." using CancellationTerms(id, c)
 ```
 
 </details>
