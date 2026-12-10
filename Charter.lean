@@ -1000,4 +1000,115 @@ phrasebook CertificationTerms where
 def certifyCalls : Norm :=
   legal_rule "10.4" "Once autonomy has been attained, the office must make each vendor call through an adapter that checks the call's certificate against this charter." using CertificationTerms()
 
+/-!
+## XI. Compliance
+-/
+
+/-!
+### 11.1 Compliance policy
+
+Each company must follow the compliance policy. A clause of the compliance policy is superior to each clause of this charter. A definition in this charter is superior to each definition in the compliance policy.
+-/
+
+/- The compliance policy is the AML and Sanctions Compliance Policy in
+`Charter/Sanctions.lean`. Rules and definitions rank in opposite directions:
+a policy rule beats a charter rule, and a charter definition beats a policy
+definition. -/
+def principalActor : Principal → Actor | .holding => .holding | .operating => .operating
+
+phrasebook CompliancePolicyTerms (c : Principal) (clause : String) where
+  | "Each company" => principalActor c
+  | "follow the compliance policy" => fun (actor : Actor) => (.followPolicy actor : Effect)
+  | "A clause of the compliance policy" => clause
+  | "superior to each clause of this charter" => fun (policyClause : String) => (.superior policyClause : Effect)
+  | "A definition in this charter" => clause
+  | "superior to each definition in the compliance policy" => fun (term : String) => (.superiorDefinition term : Effect)
+
+def followPolicy (c : Principal) : Norm :=
+  legal_rule "11.1" "Each company must follow the compliance policy." using CompliancePolicyTerms(c, "")
+
+def policySuperior (clause : String) : Norm :=
+  legal_status "11.1" "A clause of the compliance policy is superior to each clause of this charter." using CompliancePolicyTerms(.operating, clause)
+
+def definitionPrecedence (term : String) : Norm :=
+  legal_status "11.1" "A definition in this charter is superior to each definition in the compliance policy." using CompliancePolicyTerms(.operating, term)
+
+/- Clause and term identifiers name their document, since the charter and the
+policy number their clauses the same way. -/
+def charterClause (n : String) := s!"charter {n}"
+def policyClause (n : String) := s!"compliance policy {n}"
+
+/- Clause 11.1 as a priority order: every policy rule outranks every charter
+rule, and nothing in the charter outranks a policy rule. -/
+def policyOrder (policy charter : List String) : List Priority :=
+  policy.flatMap fun p => charter.map fun c => ⟨policyClause p, charterClause c⟩
+
+/- The terms this charter defines or fixes. Clause 11.1 makes these prevail,
+so the compliance policy may use them but may not define them again. -/
+def charterTerms : List String := ["company", "companies", "entity", "entities", "the three entities",
+  "the Holding Company", "the Operating Company", "the Administrative Agent", "the Founding Member",
+  "the office", "the Director", "the manager", "the member", "Reserved matters", "Eligible assignments",
+  "office key", "autonomous", "the distribution threshold", "the combined value of the holdings",
+  "the publication period", "the key holders", "the trust", "Proviso reading"]
+
+/-!
+### 11.2 Governing text
+
+“Proviso reading” means the readings that the pinned version of Proviso gives a sentence. The English text of this charter is superior to its Proviso reading.
+-/
+
+/- English governs because the English text carries obligations that the
+Proviso reading does not yet capture, such as deadlines in business days. A
+difference between the two is a defect in the reading, fixed through Article IV. -/
+def provisoVersion : String := "the Legislation package pinned in this repository's lake-manifest.json"
+
+phrasebook GoverningTextTerms where
+  | "the readings that the pinned version of Proviso gives a sentence" => provisoVersion
+  | "The English text of this charter" => "charter"
+  | "superior to its Proviso reading" => fun (document : String) => (.superiorText document : Effect)
+
+def provisoReading :=
+  legal_definition "11.2" "“Proviso reading” means the readings that the pinned version of Proviso gives a sentence." using GoverningTextTerms()
+
+def englishGoverns : Norm :=
+  legal_status "11.2" "The English text of this charter is superior to its Proviso reading." using GoverningTextTerms()
+
+/-!
+### 11.3 Signed entries
+
+Once the designation schedule names the operator as the Founding Member, an operator entry counts as the Founding Member's written act if the operator's registered key signed it.
+-/
+
+/- The record verifier checks each signature (`signedEntry`) and keeps the
+registry of operator keys (`operatorKey`). The DSL cannot yet join a
+signature to the key inside one receipt, so the record verifier admits a
+signature only for a key registered to the entry's operator. -/
+phrasebook SignedEntryTerms (operator key entry : String) where
+  | "an operator entry" =>
+      (⟨entry, .read (Q.signedEntry entry key .verified)⟩ : LegalEnglish.Evidenced Q String)
+  | "the Founding Member's written act" => fun (e : String) => (.founderWriting e : Effect)
+  | "the designation schedule names the operator as the Founding Member" => (Term.read (Q.designation operator .foundingMember) : Cond)
+  | "the operator's registered key signed it" => (Term.read (Q.operatorKey operator key .registered) : Cond)
+
+def signedEntry (operator key entry : String) : Norm :=
+  legal_recognition "11.3" "Once the designation schedule names the operator as the Founding Member, an operator entry counts as the Founding Member's written act if the operator's registered key signed it." using SignedEntryTerms(operator, key, entry)
+
+/- Who may bind each entity today, from clauses 1.1 and 9.1. The Founding
+Member binds the Holding Company; the Holding Company, acting by the Founding
+Member, binds the Operating Company; the Founding Member binds the
+Administrative Agent. After the handover none of these hold, and the launch
+edition's procedure governs. -/
+def bindingPower (serial : Nat) : Entity → Cond
+  | .holding => (currentBind .holding serial).condition
+  | .operating => .both (currentBind .holding serial).condition (currentBind .operating serial).condition
+  | .agentCompany => bindAgent.condition
+
+/- What a signing certificate proves before an operator signs for an entity:
+the operator is the Founding Member, the key is registered to the operator, and
+the Founding Member may bind that entity. The signature itself is the record
+verifier's check. -/
+def signingAuthority (e : Entity) (serial : Nat) (operator key : String) : Cond :=
+  .both (.read (Q.designation operator .foundingMember))
+    (.both (.read (Q.operatorKey operator key .registered)) (bindingPower serial e))
+
 end Charter

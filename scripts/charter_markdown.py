@@ -4,11 +4,8 @@ import re
 import sys
 
 root = Path(__file__).resolve().parents[1]
-charter = root / "Charter.lean"
-source = charter.read_text()
-parts = re.split(r"(?ms)^(/-!\n.*?^-/)[ \t]*$", source)
-operative = re.compile(r'^[ \t]*legal_(rule|limit|fact|powers|recognition|pair|status)\b', re.M)
-literal = re.compile(r'^[ \t]*legal_(?:(?:rule|limit|powers|recognition|pair|status) "([\d.]+)"|fact) "([^"\n]+\.)"')
+operative = re.compile(r'^[ \t]*legal_(rule|limit|fact|powers|recognition|pair|status|definition)\b', re.M)
+literal = re.compile(r'^[ \t]*legal_(?:(?:rule|limit|powers|recognition|pair|status|definition) "([\d.]+)"|fact) "([^"\n]+\.)"')
 items = re.compile(r'^  \| \w+ => "(To [^"\n]+\.)"$')
 
 
@@ -38,37 +35,47 @@ def clause_text(code, number):
     return "\n\n".join(paragraphs)
 
 
-clauses = set()
-covered = 0
-for i, doc in enumerate(parts):
-    heading = re.match(r"(/-!\n### (\d+\.\d+) [^\n]+)", doc)
-    if not heading:
-        continue
-    number = heading[2]
-    code = parts[i + 1]
-    text = clause_text(code, number)
-    if not text or number in clauses:
-        sys.exit(f"Missing or duplicate clause {number}")
-    covered += len(operative.findall(code))
-    clauses.add(number)
-    parts[i] = heading[1] + "\n\n" + text + "\n-/"
+def render(source_path, reader_path):
+    source = source_path.read_text()
+    parts = re.split(r"(?ms)^(/-!\n.*?^-/)[ \t]*$", source)
+    clauses = set()
+    covered = 0
+    for i, doc in enumerate(parts):
+        heading = re.match(r"(/-!\n### (\d+\.\d+) [^\n]+)", doc)
+        if not heading:
+            continue
+        number = heading[2]
+        code = parts[i + 1]
+        text = clause_text(code, number)
+        if not text or number in clauses:
+            sys.exit(f"Missing or duplicate clause {number} in {source_path.name}")
+        covered += len(operative.findall(code))
+        clauses.add(number)
+        parts[i] = heading[1] + "\n\n" + text + "\n-/"
 
-if covered != len(operative.findall(source)):
-    sys.exit("An operative sentence is outside a numbered clause")
+    if covered != len(operative.findall(source)):
+        sys.exit(f"An operative sentence is outside a numbered clause in {source_path.name}")
 
-blocks = []
-for part in parts:
-    if part.startswith("/-!\n"):
-        blocks.append(part[3:-2].strip())
-    else:
-        code = "\n".join(line for line in part.splitlines()
-                         if not line.startswith(("import ", "namespace ", "open ", "end "))).strip()
-        if code:
-            blocks.append("<details><summary>Lean definitions</summary>\n\n```lean\n" + code + "\n```\n\n</details>")
-files = {charter: "".join(parts), root / "CHARTER.md":
-         "<!-- Generated from Charter.lean -->\n\n" + "\n\n".join(blocks) + "\n"}
+    blocks = []
+    for part in parts:
+        if part.startswith("/-!\n"):
+            blocks.append(part[3:-2].strip())
+        else:
+            code = "\n".join(line for line in part.splitlines()
+                             if not line.startswith(("import ", "namespace ", "open ", "end "))).strip()
+            if code:
+                blocks.append("<details><summary>Lean definitions</summary>\n\n```lean\n" + code + "\n```\n\n</details>")
+    name = source_path.relative_to(root)
+    return {source_path: "".join(parts), reader_path:
+            f"<!-- Generated from {name} -->\n\n" + "\n\n".join(blocks) + "\n"}
+
+
+files = {}
+for source_path, reader_path in [(root / "Charter.lean", root / "CHARTER.md"),
+                                 (root / "Charter" / "Sanctions.lean", root / "COMPLIANCE_POLICY.md")]:
+    files.update(render(source_path, reader_path))
 for file, expected in files.items():
-    if file.read_text() != expected:
+    if not file.exists() or file.read_text() != expected:
         if sys.argv[1:] == ["--check"]:
             sys.exit(f"Regenerate {file.name} with python3 scripts/charter_markdown.py")
         file.write_text(expected)
