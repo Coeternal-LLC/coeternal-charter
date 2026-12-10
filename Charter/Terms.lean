@@ -83,7 +83,7 @@ def performanceIssuer : Obligation → Issuer
 /-- Acts regulated by the sanctions policy. Each names the transaction, period or change it concerns. -/
 inductive SanctionsAct
   | completeSale (txn : Nat) | makePayment (txn : Nat) | updateLists
-  | holdFunds (txn : Nat) | fulfill (txn : Nat) | refund (txn : Nat) | release (txn : Nat)
+  | holdFunds (txn : Nat) | release (txn : Nat)
   | reportHeld (txn : Nat) | annualReport (year : Nat) | changeScreening (change : Change)
   | deleteRecord (record : Nat) | review (year : Nat)
   deriving Repr, DecidableEq
@@ -155,7 +155,7 @@ inductive Effect
   | disclose (holder : Actor) (order request : Nat) (receiver record : String)
   | perform (debtor : Entity) (d : Obligation)
   | sanctions (who : Actor) (act : SanctionsAct)
-  | followPolicy (who : Actor) | superior (clause : String)
+  | followPolicy (who : Actor) | superior (clause : String) | superiorDefinition (term : String)
   deriving Repr, DecidableEq
 abbrev Norm := Rule Q Effect
 end Charter

@@ -1007,11 +1007,13 @@ def certifyCalls : Norm :=
 /-!
 ### 11.1 Compliance policy
 
-Each company must follow the compliance policy. A clause of the compliance policy is superior to each clause of this charter.
+Each company must follow the compliance policy. A clause of the compliance policy is superior to each clause of this charter. A definition in this charter is superior to each definition in the compliance policy.
 -/
 
 /- The compliance policy is the AML and Sanctions Compliance Policy in
-`Charter/Sanctions.lean`. Its clauses carry an S before their numbers. -/
+`Charter/Sanctions.lean`. Rules and definitions rank in opposite directions:
+a policy rule beats a charter rule, and a charter definition beats a policy
+definition. -/
 def principalActor : Principal → Actor | .holding => .holding | .operating => .operating
 
 phrasebook CompliancePolicyTerms (c : Principal) (clause : String) where
@@ -1019,6 +1021,8 @@ phrasebook CompliancePolicyTerms (c : Principal) (clause : String) where
   | "follow the compliance policy" => fun (actor : Actor) => (.followPolicy actor : Effect)
   | "A clause of the compliance policy" => clause
   | "superior to each clause of this charter" => fun (policyClause : String) => (.superior policyClause : Effect)
+  | "A definition in this charter" => clause
+  | "superior to each definition in the compliance policy" => fun (term : String) => (.superiorDefinition term : Effect)
 
 def followPolicy (c : Principal) : Norm :=
   legal_rule "11.1" "Each company must follow the compliance policy." using CompliancePolicyTerms(c, "")
@@ -1026,9 +1030,25 @@ def followPolicy (c : Principal) : Norm :=
 def policySuperior (clause : String) : Norm :=
   legal_status "11.1" "A clause of the compliance policy is superior to each clause of this charter." using CompliancePolicyTerms(.operating, clause)
 
-/- Clause 11.1 as a priority order: every policy clause outranks every
-charter clause, and nothing in the charter outranks the policy. -/
+def definitionPrecedence (term : String) : Norm :=
+  legal_status "11.1" "A definition in this charter is superior to each definition in the compliance policy." using CompliancePolicyTerms(.operating, term)
+
+/- Clause and term identifiers name their document, since the charter and the
+policy number their clauses the same way. -/
+def charterClause (n : String) := s!"charter {n}"
+def policyClause (n : String) := s!"compliance policy {n}"
+
+/- Clause 11.1 as a priority order: every policy rule outranks every charter
+rule, and nothing in the charter outranks a policy rule. -/
 def policyOrder (policy charter : List String) : List Priority :=
-  policy.flatMap fun p => charter.map fun c => ⟨p, c⟩
+  policy.flatMap fun p => charter.map fun c => ⟨policyClause p, charterClause c⟩
+
+/- The terms this charter defines or fixes. Clause 11.1 makes these prevail,
+so the compliance policy may use them but may not define them again. -/
+def charterTerms : List String := ["company", "companies", "entity", "entities", "the three entities",
+  "the Holding Company", "the Operating Company", "the Administrative Agent", "the Founding Member",
+  "the office", "the Director", "the manager", "the member", "Reserved matters", "Eligible assignments",
+  "office key", "autonomous", "the distribution threshold", "the combined value of the holdings",
+  "the publication period", "the key holders", "the trust"]
 
 end Charter

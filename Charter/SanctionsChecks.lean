@@ -4,10 +4,12 @@ namespace Charter.Sanctions.Checks
 open Legislation Charter Charter.Fixtures Charter.Sanctions
 
 /- A listed buyer pays for print order 7 and the order then fails. The office
-holds the funds. A court later orders the assets delivered to receiver R. -/
+holds the funds and has not routed any refund. A court later orders the assets
+delivered to receiver R. -/
 def heldOrder : List (Entry Q Unit) := [
   observation (.screening 7 .fromListedPerson) true "office screening, order 7",
   observation (.screening 7 .held) true "office hold, order 7",
+  observation (.screening 7 .refundToPayer) false "no refund routed, order 7",
   observation (.sale 7 .printPaid) true "merchant record, order 7",
   observation (.sale 7 .certificatePaid) true "merchant record, order 7",
   observation (.sale 7 .orderFailed) true "merchant record, order 7",
@@ -18,38 +20,52 @@ def heldOrder : List (Entry Q Unit) := [
 def established (n : Norm) (rows : List (Entry Q Unit)) (v : View Unit := view) : Option Bool :=
   n.condition.eval (records rows) v
 
-/-- Pairs that govern the same real act with opposite force. -/
-def clashes : List (String × Norm × Norm) := [
-  ("7.1 print duty vs S4.2", printDuty 7, noFulfillment .operating 7),
-  ("7.1 certificate duty vs S4.2", certificateDuty 7, noFulfillment .operating 7),
-  ("7.1 refund duty vs S4.3", refundDuty 7, noRefund .operating 7),
-  ("6.1 delivery to receiver vs S4.4", halt 1 "R", noRelease .operating 7)]
+def opposed : Force → Force → Bool
+  | .must, .mustNot | .mustNot, .must | .may, .mustNot | .mustNot, .may
+  | .empowered, .mustNot | .mustNot, .empowered => true
+  | _, _ => false
 
-#eval clashes.map fun (name, charter, policy) =>
-  (name, established charter heldOrder, established policy heldOrder)
+/-- Charter rules for order 7 that the policy could touch. -/
+def charterRules : List Norm :=
+  [printDuty 7, certificateDuty 7, refundDuty 7, deletionDuty 7, halt 1 "R", stopOperations 1 "R"]
 
-/-- Each clash as a docket of two stances. Without clause 11.1 the docket is a
-conflict; with 11.1 the policy clause decides it. -/
-def docket (charterClause policyClause : String) (charter policy : Norm) (rows : List (Entry Q Unit)) (withPolicy : Bool) :=
+/-- Policy rules for the Operating Company and order 7, for each kind of order. -/
+def policyRules : List Norm :=
+  rules .operating 7 (.print 7) ++ [noFulfillment .operating 7 (.certificate 7)]
+
+/-- Every pair that names the same act with opposite force and applies on the
+records. Found from the acts alone; no pair is listed by hand. -/
+def clashes (rows : List (Entry Q Unit)) : List (String × String) :=
+  charterRules.flatMap fun c => policyRules.filterMap fun p =>
+    if c.consequence == p.consequence && opposed c.force p.force &&
+       established c rows == some true && established p rows == some true
+    then some (c.citation, p.citation) else none
+
+#eval clashes heldOrder
+#guard clashes heldOrder == [("7.1", "4.1"), ("7.1", "4.1"), ("7.1", "4.1"), ("7.1", "6.1")]
+
+/-- A clash as a docket of two stances, decided with and without clause 11.1. -/
+def docket (c p : Norm) (rows : List (Entry Q Unit)) (withPolicy : Bool) :=
   resolve (records rows) view
-    [⟨charterClause, .allow, .defeasible, charter.condition⟩, ⟨policyClause, .forbid, .defeasible, policy.condition⟩]
-    (if withPolicy then policyOrder [policyClause] [charterClause] else [])
+    [⟨charterClause c.citation, .allow, .defeasible, c.condition⟩,
+     ⟨policyClause p.citation, .forbid, .defeasible, p.condition⟩]
+    (if withPolicy then policyOrder [p.citation] [c.citation] else [])
 
-#guard docket "7.1" "S4.2" (printDuty 7) (noFulfillment .operating 7) heldOrder false == .conflict
-#guard docket "7.1" "S4.2" (printDuty 7) (noFulfillment .operating 7) heldOrder true == .determined .forbid
-#guard docket "7.1" "S4.2" (certificateDuty 7) (noFulfillment .operating 7) heldOrder true == .determined .forbid
-#guard docket "7.1" "S4.3" (refundDuty 7) (noRefund .operating 7) heldOrder false == .conflict
-#guard docket "7.1" "S4.3" (refundDuty 7) (noRefund .operating 7) heldOrder true == .determined .forbid
--- Clause 6.1 delivers all assets as one act, so the policy forbids the whole
--- delivery, not only the held funds. The charter needs an asset level act.
-#guard docket "6.1" "S4.4" (halt 1 "R") (noRelease .operating 7) heldOrder true == .determined .forbid
+#guard docket (printDuty 7) (noFulfillment .operating 7 (.print 7)) heldOrder false == .conflict
+#guard docket (printDuty 7) (noFulfillment .operating 7 (.print 7)) heldOrder true == .determined .forbid
+#guard docket (certificateDuty 7) (noFulfillment .operating 7 (.certificate 7)) heldOrder true == .determined .forbid
+#guard docket (refundDuty 7) (noRefund .operating 7) heldOrder true == .determined .forbid
+#guard docket (refundDuty 7) (refundToPayer .operating 7) heldOrder true == .determined .forbid
 -- Funds that are not held leave the charter duty in force.
-#guard docket "7.1" "S4.2" (printDuty 8) (noFulfillment .operating 8)
+#guard docket (printDuty 8) (noFulfillment .operating 8 (.print 8))
   [observation (.sale 8 .printPaid) true "order 8", observation (.screening 8 .held) false "order 8"] true == .determined .allow
 
--- The two rules use different acts for the same event, so nothing in the
--- vocabulary links them; the clash is found only by naming the pair.
-#guard (refundDuty 7).consequence != (noRefund .operating 7).consequence
+-- Clause 6.1 delivers all assets as one act, so it never meets the policy's
+-- release of one order's funds. See the drafting notes.
+#guard !(clashes heldOrder).any (·.1 == "6.1")
+
+-- Definitions rank the other way: the policy may not define a charter term.
+#guard definedTerms.all (fun t => !charterTerms.contains t)
 
 -- Fail closed: a copy refreshed at minute 0 is usable through 72 hours.
 def listRows := [observationAt 0 (.listCopy .operating .refreshedAt) 0 "list refresh",
