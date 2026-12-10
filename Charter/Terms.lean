@@ -29,9 +29,9 @@ structure Motion (c : Principal) where
 inductive Change | code (digest : String) | provider (migration : String) | ownRole (digest : String)
   deriving Repr, DecidableEq
 inductive Instrument | agreement (c : Principal) (edition : Edition) | directorCharter | agency
-  | recognition (c : Principal) | jointAgency (c : Principal) | agentCompanyAgreement | trust | haltProtocol | federalDesignation (e : Entity) | externalOrder (caseId : Nat) deriving Repr, DecidableEq
+  | recognition (c : Principal) | jointAgency (c : Principal) | agentCompanyAgreement | trust | haltProtocol | federalDesignation (e : Entity) | externalOrder (caseId : Nat) | designationSchedule deriving Repr, DecidableEq
 inductive Issuer | custodian (i : Instrument) | office | director | agentCompany | court | vendor | customer
-  | merchant | agent | managerRegister | memberRegister | bank | verifier | ofac deriving Repr, DecidableEq
+  | merchant | agent | managerRegister | memberRegister | bank | verifier | ofac | companyRecord deriving Repr, DecidableEq
 /-- Standing duties of the office once the companies are autonomous. -/
 inductive OfficeDuty | guardKeys | guardCode | recordActions | encryptPrivate | certifyCalls
   deriving Repr, DecidableEq
@@ -64,13 +64,14 @@ instance : SubjectLabel Instrument := ⟨fun
   | .agency => "Operating Company's agency grant to Administrative Agent" | .recognition c => s!"{display c} record recognition"
   | .jointAgency c => s!"{display c} agency grant to Administrative Agent" | .agentCompanyAgreement => "Administrative Agent agreement"
   | .trust => "trust instrument" | .haltProtocol => "halt protocol"
-  | .federalDesignation e => s!"{display e} EIN designation" | .externalOrder n => s!"court record {n}"⟩
+  | .federalDesignation e => s!"{display e} EIN designation" | .externalOrder n => s!"court record {n}"
+  | .designationSchedule => "designation schedule"⟩
 instance : SubjectLabel Issuer := ⟨fun
   | .custodian i => s!"custodian of {display i}" | .office => "office" | .director => "Director" | .agentCompany => "Administrative Agent"
   | .court => "court" | .vendor => "vendor" | .customer => "customer" | .merchant => "merchant"
   | .agent => "registered agent" | .managerRegister => "Administrative Agent manager register"
   | .memberRegister => "member register" | .bank => "bank" | .verifier => "attestation verifier"
-  | .ofac => "Office of Foreign Assets Control"⟩
+  | .ofac => "Office of Foreign Assets Control" | .companyRecord => "company record verifier"⟩
 instance : SubjectLabel Obligation := ⟨fun
   | .certificate n => s!"certificate for order {n}" | .print n => s!"print order {n}" | .refund n => s!"refund for order {n}"
   | .privacy n => s!"confidentiality for customer {n}" | .deletion n => s!"deletion request {n}"
@@ -121,6 +122,9 @@ evidence_vocabulary Q withIssuer Issuer where
   | license (txn : Nat) fields [authorizesRelease] returns .truth issuedBy .ofac citing "Sanctions"
   | sanctionsCalendar (year : Nat) fields [heldAtMidyear, reviewDue] returns .truth issuedBy .office citing "Sanctions"
   | recordTime (record : Nat) fields [recordedAt] returns (.quantity .minutes) issuedBy .office citing "Sanctions"
+  | operatorKey (operator key : String) fields [registered] returns .truth issuedBy .companyRecord citing "XI"
+  | signedEntry (entry key : String) fields [verified] returns .truth issuedBy .companyRecord citing "XI"
+  | designation (operator : String) fields [foundingMember] returns .truth issuedBy (.custodian .designationSchedule) citing "XI"
 
 abbrev Cond := Formula Q
 abbrev Book := RecordBook Q Unit
@@ -155,7 +159,7 @@ inductive Effect
   | disclose (holder : Actor) (order request : Nat) (receiver record : String)
   | perform (debtor : Entity) (d : Obligation)
   | sanctions (who : Actor) (act : SanctionsAct)
-  | followPolicy (who : Actor) | superior (clause : String) | superiorDefinition (term : String) | superiorText (document : String)
+  | followPolicy (who : Actor) | superior (clause : String) | superiorDefinition (term : String) | superiorText (document : String) | founderWriting (entry : String)
   deriving Repr, DecidableEq
 abbrev Norm := Rule Q Effect
 end Charter

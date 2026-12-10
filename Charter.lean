@@ -1073,4 +1073,42 @@ def provisoReading :=
 def englishGoverns : Norm :=
   legal_status "11.2" "The English text of this charter is superior to its Proviso reading." using GoverningTextTerms()
 
+/-!
+### 11.3 Signed entries
+
+Once the designation schedule names the operator as the Founding Member, an operator entry counts as the Founding Member's written act if the operator's registered key signed it.
+-/
+
+/- The record verifier checks each signature (`signedEntry`) and keeps the
+registry of operator keys (`operatorKey`). The DSL cannot yet join a
+signature to the key inside one receipt, so the record verifier admits a
+signature only for a key registered to the entry's operator. -/
+phrasebook SignedEntryTerms (operator key entry : String) where
+  | "an operator entry" =>
+      (⟨entry, .read (Q.signedEntry entry key .verified)⟩ : LegalEnglish.Evidenced Q String)
+  | "the Founding Member's written act" => fun (e : String) => (.founderWriting e : Effect)
+  | "the designation schedule names the operator as the Founding Member" => (Term.read (Q.designation operator .foundingMember) : Cond)
+  | "the operator's registered key signed it" => (Term.read (Q.operatorKey operator key .registered) : Cond)
+
+def signedEntry (operator key entry : String) : Norm :=
+  legal_recognition "11.3" "Once the designation schedule names the operator as the Founding Member, an operator entry counts as the Founding Member's written act if the operator's registered key signed it." using SignedEntryTerms(operator, key, entry)
+
+/- Who may bind each entity today, from clauses 1.1 and 9.1. The Founding
+Member binds the Holding Company; the Holding Company, acting by the Founding
+Member, binds the Operating Company; the Founding Member binds the
+Administrative Agent. After the handover none of these hold, and the launch
+edition's procedure governs. -/
+def bindingPower (serial : Nat) : Entity → Cond
+  | .holding => (currentBind .holding serial).condition
+  | .operating => .both (currentBind .holding serial).condition (currentBind .operating serial).condition
+  | .agentCompany => bindAgent.condition
+
+/- What a signing certificate proves before an operator signs for an entity:
+the operator is the Founding Member, the key is registered to the operator, and
+the Founding Member may bind that entity. The signature itself is the record
+verifier's check. -/
+def signingAuthority (e : Entity) (serial : Nat) (operator key : String) : Cond :=
+  .both (.read (Q.designation operator .foundingMember))
+    (.both (.read (Q.operatorKey operator key .registered)) (bindingPower serial e))
+
 end Charter

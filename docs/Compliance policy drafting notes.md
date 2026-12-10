@@ -24,6 +24,20 @@ These notes accompany the draft AML and sanctions compliance policy in `Charter/
   * The fix goes through Article IV like any office code
 * "The pinned version of Proviso" points at the package manifest; the language still lives in the repository named law-dsl, package Legislation
 
+## Signing
+
+* The policy is adopted by signed entries in the company record, not on paper; rendered copies bind no one
+* 11.3 recognizes an operator entry signed with the operator's registered key as the Founding Member's written act, once the designation schedule names that operator
+* `signingAuthority` (code under 11.3) states what a signer must have: designation, a registered key, and the power to bind the entity under 1.1 or 9.1
+  * Current edition only; after the handover the Founding Member has no such power and the launch edition's procedure applies
+* `record-op sign-source` refuses to write an adoption entry unless the Lean kernel accepts a certificate for that signer, entity and moment, built from the company record and the designation schedule at the committed source
+  * The certificate's Lean text and hash go in the entry; `verify -certificates CHARTER` rechecks it in a checkout at the same commit
+* Receipts that the operating agreements were executed are operator attestations (`record-op attest-instrument`) pointing at the 4 December entries 102 (Word), 104 (Creator) and 192 (Spirit)
+  * Those entries were imported from the Sheet and are covered by the 6 December cover attestation, not signed one by one, and carry no hash of the agreement itself
+  * Open: hash each executed agreement file into its attestation
+* The record verifier, not Proviso, joins a signature to its key (design decisions 13b)
+* The operator key is published at rachelshu.com/keys, outside the record, so the registry's self-signed first entry is no longer the only claim
+
 ## Before signing
 
 * Push law-dsl branch `legal-definition` and merge; this branch pins the charter to that commit
