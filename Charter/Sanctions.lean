@@ -94,6 +94,21 @@ def definedTerms : List String :=
    (screeningUnavailable .operating).term, retentionPeriod.term]
 
 /-!
+### 1.2 Governing text
+
+The English text of this policy is superior to its Proviso reading.
+-/
+
+/- “Proviso reading” is a charter term (charter clause 11.2), so this policy
+uses it without defining it again. -/
+phrasebook PolicyTextTerms where
+  | "The English text of this policy" => "compliance policy"
+  | "superior to its Proviso reading" => fun (document : String) => (Effect.superiorText document)
+
+def policyEnglishGoverns : Norm :=
+  legal_status "1.2" "The English text of this policy is superior to its Proviso reading." using PolicyTextTerms()
+
+/-!
 ## II. Screening
 -/
 

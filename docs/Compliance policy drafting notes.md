@@ -12,6 +12,17 @@ These notes accompany the draft AML and sanctions compliance policy in `Charter/
 * `legal_definition` added to the grammar (law-dsl); policy definitions are checked sentences
 * Stale list limit tied to the charter's 72 hour publication period
 * Ten year retention for every sanctions record, from the release for held funds
+* English governs over the Proviso reading, in the charter (11.2) and in the policy (1.2)
+  * Chosen because the English carries obligations the reading does not yet capture
+  * "Proviso reading" is a charter term; the policy uses it without defining it
+
+## Governing text
+
+* A known difference between the English and the Proviso reading is a defect in the reading
+  * Who may declare a difference, and on what evidence: open
+  * Whether the office pauses the affected act meanwhile: open; pausing suits prohibitions but would breach duties such as refunds
+  * The fix goes through Article IV like any office code
+* "The pinned version of Proviso" points at the package manifest; the language still lives in the repository named law-dsl, package Legislation
 
 ## Before signing
 

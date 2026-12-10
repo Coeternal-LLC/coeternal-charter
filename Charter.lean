@@ -1049,6 +1049,28 @@ def charterTerms : List String := ["company", "companies", "entity", "entities",
   "the Holding Company", "the Operating Company", "the Administrative Agent", "the Founding Member",
   "the office", "the Director", "the manager", "the member", "Reserved matters", "Eligible assignments",
   "office key", "autonomous", "the distribution threshold", "the combined value of the holdings",
-  "the publication period", "the key holders", "the trust"]
+  "the publication period", "the key holders", "the trust", "Proviso reading"]
+
+/-!
+### 11.2 Governing text
+
+“Proviso reading” means the readings that the pinned version of Proviso gives a sentence. The English text of this charter is superior to its Proviso reading.
+-/
+
+/- English governs because the English text carries obligations that the
+Proviso reading does not yet capture, such as deadlines in business days. A
+difference between the two is a defect in the reading, fixed through Article IV. -/
+def provisoVersion : String := "the Legislation package pinned in this repository's lake-manifest.json"
+
+phrasebook GoverningTextTerms where
+  | "the readings that the pinned version of Proviso gives a sentence" => provisoVersion
+  | "The English text of this charter" => "charter"
+  | "superior to its Proviso reading" => fun (document : String) => (.superiorText document : Effect)
+
+def provisoReading :=
+  legal_definition "11.2" "“Proviso reading” means the readings that the pinned version of Proviso gives a sentence." using GoverningTextTerms()
+
+def englishGoverns : Norm :=
+  legal_status "11.2" "The English text of this charter is superior to its Proviso reading." using GoverningTextTerms()
 
 end Charter
