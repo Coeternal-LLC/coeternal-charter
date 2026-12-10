@@ -298,6 +298,13 @@ The Administrative Agent must review this policy when the review falls due.
 def review (year : Nat) : Norm :=
   legal_rule "7.2" "The Administrative Agent must review this policy when the review falls due." using RecordTerms(.agentCompany, 0, year)
 
+/-- Every rule of this policy for one entity and order, for clash detection. -/
+def rules (e : Entity) (txn : Nat) (d : Obligation) : List Norm := [
+  screenCustomer e txn, screenPayee e txn, stopSales e txn, stopPayments e txn, updateLists e,
+  listedCustomer e txn, listedPayee e txn, blockedCustomer e txn, unlocatedCustomer e txn,
+  holdFunds e txn, noFulfillment e txn d, noRefund e txn, noRelease e txn, reportHeld e txn,
+  refundToPayer e txn, keepRecords e txn]
+
 /-!
 ## Adoption
 
@@ -315,12 +322,5 @@ By: ______________________________ Name: Rachel · Title: Sole member of Coetern
 
 By: ______________________________ Name: Rachel · Title: Member · Date: ____________
 -/
-
-/-- Every rule of this policy for one entity and order, for clash detection. -/
-def rules (e : Entity) (txn : Nat) (d : Obligation) : List Norm := [
-  screenCustomer e txn, screenPayee e txn, stopSales e txn, stopPayments e txn, updateLists e,
-  listedCustomer e txn, listedPayee e txn, blockedCustomer e txn, unlocatedCustomer e txn,
-  holdFunds e txn, noFulfillment e txn d, noRefund e txn, noRelease e txn, reportHeld e txn,
-  refundToPayer e txn, keepRecords e txn]
 
 end Charter.Sanctions
