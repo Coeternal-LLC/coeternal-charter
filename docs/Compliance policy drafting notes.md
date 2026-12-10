@@ -12,6 +12,9 @@ These notes accompany the draft AML and sanctions compliance policy in `Charter/
 * `legal_definition` added to the grammar (law-dsl); policy definitions are checked sentences
 * Stale list limit tied to the charter's 72 hour publication period
 * Ten year retention for every sanctions record, from the release for held funds
+* Russia and Belarus blocked although not under a full OFAC embargo
+  * Commerce Department export controls can require a license to ship goods there; whether printed shirts fall under the 2024 tariff chapters was not confirmed
+  * U.S. bans on certain IT and cloud services to Russia would reach the evals service
 * English governs over the Proviso reading, in the charter (11.2) and in the policy (1.2)
   * Chosen because the English carries obligations the reading does not yet capture
   * "Proviso reading" is a charter term; the policy uses it without defining it

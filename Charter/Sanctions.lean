@@ -17,7 +17,7 @@ This policy binds each of the three entities named in the governance charter: th
 /-!
 ### 1.1 Terms
 
-“OFAC” means the Office of Foreign Assets Control of the United States Department of the Treasury. OFAC's lists comprise the SDN List and the Consolidated Sanctions List. “Listed person” means a party that appears on OFAC's lists. Blocked places comprise Cuba, Iran, North Korea, the Crimea region of Ukraine, the so-called Donetsk People's Republic region of Ukraine and the so-called Luhansk People's Republic region of Ukraine. “Screening is unavailable” means the screening system has failed or the copy of OFAC's lists is more than seventy-two hours old. “Retention period” means ten years from the record.
+“OFAC” means the Office of Foreign Assets Control of the United States Department of the Treasury. OFAC's lists comprise the SDN List and the Consolidated Sanctions List. “Listed person” means a party that appears on OFAC's lists. Blocked places comprise Cuba, Iran, North Korea, the Crimea region of Ukraine, the so-called Donetsk People's Republic region of Ukraine, the so-called Luhansk People's Republic region of Ukraine, Russia and Belarus. “Screening is unavailable” means the screening system has failed or the copy of OFAC's lists is more than seventy-two hours old. “Retention period” means ten years from the record.
 -/
 
 inductive SanctionsList | sdn | consolidated deriving Repr, DecidableEq
@@ -43,7 +43,10 @@ theorem ofacListsComprise :
 def listedPerson :=
   legal_definition "1.1" "“Listed person” means a party that appears on OFAC's lists." using OfacTerms()
 
-inductive Place | cuba | iran | northKorea | crimea | donetsk | luhansk | elsewhere
+/- Russia and Belarus are not under a full OFAC embargo. They are blocked here
+because shipping goods there can need a Commerce Department export license, and
+the United States bars certain IT and cloud services to Russia. -/
+inductive Place | cuba | iran | northKorea | crimea | donetsk | luhansk | russia | belarus | elsewhere
   deriving Repr, DecidableEq
 
 def blocked : Place → Bool
@@ -58,9 +61,11 @@ phrasebook BlockedPlacesTerms where
   | "the Crimea region of Ukraine" => Place.crimea
   | "the so-called Donetsk People's Republic region of Ukraine" => Place.donetsk
   | "the so-called Luhansk People's Republic region of Ukraine" => Place.luhansk
+  | "Russia" => Place.russia
+  | "Belarus" => Place.belarus
 
 theorem blockedPlaces :
-  legal_fact "Blocked places comprise Cuba, Iran, North Korea, the Crimea region of Ukraine, the so-called Donetsk People's Republic region of Ukraine and the so-called Luhansk People's Republic region of Ukraine." using BlockedPlacesTerms() := by
+  legal_fact "Blocked places comprise Cuba, Iran, North Korea, the Crimea region of Ukraine, the so-called Donetsk People's Republic region of Ukraine, the so-called Luhansk People's Republic region of Ukraine, Russia and Belarus." using BlockedPlacesTerms() := by
     intro p
     cases p <;> unfold BlockedPlacesTerms.«Blocked places» <;> decide
 
