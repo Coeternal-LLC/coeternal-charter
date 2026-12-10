@@ -5,9 +5,9 @@ open Legislation Charter
 
 /-!
 # AML and sanctions compliance policy
-Draft for signature · 10 December 2026
+Draft for adoption · 10 December 2026
 
-This policy binds each of the three entities named in the governance charter: the Holding Company, the Operating Company and the Administrative Agent. The charter's designation schedule identifies them. Each entity adopts this policy by signing below. Under charter clause 11.1 the rules of this policy prevail over the rules of the charter, and the definitions of the charter prevail over the definitions of this policy.
+This policy binds each of the three entities named in the governance charter: the Holding Company, the Operating Company and the Administrative Agent. The charter's designation schedule identifies them. Each entity adopts this policy by a signed entry in the company record, as the adoption section describes. Under charter clause 11.1 the rules of this policy prevail over the rules of the charter, and the definitions of the charter prevail over the definitions of this policy.
 -/
 
 /-!
