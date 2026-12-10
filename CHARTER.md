@@ -1115,3 +1115,36 @@ def certifyCalls : Norm :=
 ```
 
 </details>
+
+## XI. Compliance
+
+### 11.1 Compliance policy
+
+Each company must follow the compliance policy. A clause of the compliance policy is superior to each clause of this charter.
+
+<details><summary>Lean definitions</summary>
+
+```lean
+/- The compliance policy is the AML and Sanctions Compliance Policy in
+`Charter/Sanctions.lean`. Its clauses carry an S before their numbers. -/
+def principalActor : Principal → Actor | .holding => .holding | .operating => .operating
+
+phrasebook CompliancePolicyTerms (c : Principal) (clause : String) where
+  | "Each company" => principalActor c
+  | "follow the compliance policy" => fun (actor : Actor) => (.followPolicy actor : Effect)
+  | "A clause of the compliance policy" => clause
+  | "superior to each clause of this charter" => fun (policyClause : String) => (.superior policyClause : Effect)
+
+def followPolicy (c : Principal) : Norm :=
+  legal_rule "11.1" "Each company must follow the compliance policy." using CompliancePolicyTerms(c, "")
+
+def policySuperior (clause : String) : Norm :=
+  legal_status "11.1" "A clause of the compliance policy is superior to each clause of this charter." using CompliancePolicyTerms(.operating, clause)
+
+/- Clause 11.1 as a priority order: every policy clause outranks every
+charter clause, and nothing in the charter outranks the policy. -/
+def policyOrder (policy charter : List String) : List Priority :=
+  policy.flatMap fun p => charter.map fun c => ⟨p, c⟩
+```
+
+</details>

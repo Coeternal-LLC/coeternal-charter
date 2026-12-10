@@ -155,6 +155,7 @@ inductive Effect
   | disclose (holder : Actor) (order request : Nat) (receiver record : String)
   | perform (debtor : Entity) (d : Obligation)
   | sanctions (who : Actor) (act : SanctionsAct)
+  | followPolicy (who : Actor) | superior (clause : String)
   deriving Repr, DecidableEq
 abbrev Norm := Rule Q Effect
 end Charter
