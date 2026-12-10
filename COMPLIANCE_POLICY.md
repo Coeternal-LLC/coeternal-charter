@@ -365,16 +365,4 @@ def rules (e : Entity) (txn : Nat) (d : Obligation) : List Norm := [
 
 ## Adoption
 
-Each entity adopts this policy, as rendered from this source, by the signature of its authorized signatory below.
-
-**Coeternal Creator LLC**, the Holding Company
-
-By: ______________________________ Name: Rachel · Title: Sole member · Date: ____________
-
-**Coeternal Spirit LLC**, the Operating Company, by its sole member Coeternal Creator LLC
-
-By: ______________________________ Name: Rachel · Title: Sole member of Coeternal Creator LLC · Date: ____________
-
-**Coeternal Word LLC**, the Administrative Agent
-
-By: ______________________________ Name: Rachel · Title: Member · Date: ____________
+Each entity adopts this policy by a signed entry in the company record. The entry names the entity, the capacity in which its signatory acts, the commit of this source, and the SHA-256 of this file and of each file it depends on: `Charter.lean`, `Charter/Terms.lean` and `lake-manifest.json`, which pins the version of Proviso. Copies rendered from this source, including any PDF, bind no one by themselves.
