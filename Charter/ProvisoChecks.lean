@@ -276,13 +276,13 @@ def agreements := records [observation (.instrument (.agreement .holding .curren
 
 -- 1.1: the three powers, for each company and each motion number.
 #guard [Principal.holding, .operating].all fun c =>
-  same («Current members».s4 c 7) (currentBind c 7) && same («Current members».s5 c 7) (currentAmend c 7) &&
-  same («Current members».s6 c 7) (currentDissolve c 7) &&
-  («Current members».s4 c 7).condition.eval agreements view == (currentBind c 7).condition.eval agreements view
-#guard («Current members».s4 .holding 7).condition.eval agreements view == some true
-#guard («Current members».s4 .operating 7).condition.eval agreements view == none
-#guard same («Current members».s7 7) (currentTransfer 7)
-#guard («Current members».s7 7).condition.eval agreements view == (currentTransfer 7).condition.eval agreements view
+  same («Current members».s3 c 7) (currentBind c 7) && same («Current members».s4 c 7) (currentAmend c 7) &&
+  same («Current members».s5 c 7) (currentDissolve c 7) &&
+  («Current members».s3 c 7).condition.eval agreements view == (currentBind c 7).condition.eval agreements view
+#guard («Current members».s3 .holding 7).condition.eval agreements view == some true
+#guard («Current members».s3 .operating 7).condition.eval agreements view == none
+#guard same («Current members».s6 7) (currentTransfer 7)
+#guard («Current members».s6 7).condition.eval agreements view == (currentTransfer 7).condition.eval agreements view
 
 -- 1.2
 #guard [Principal.holding, .operating].all fun c =>
@@ -337,7 +337,7 @@ def receiver : NamedReceiver := ⟨4, "receiver"⟩
 #guard same («Publication period».s2 (.code "x")) (foundingPublication (.code "x"))
 #guard same («Effect of a change».s1 (.code "x")) (effectiveChange (.code "x"))
 #guard same («Effect of a change».s1 (.provider "x")) (effectiveChange (.provider "x"))
-#guard same («Trustee succession».s1 "pat") (trustee "pat")
+#guard same («Trustee succession».s3 "pat") (trustee "pat")
 #guard same («Conflicted payments».s1 9 "pat") (instrumentPayment "pat" 9)
 #guard same («Release of assets».s1 receiver) (release 4 "receiver")
 #guard same («Private records».s2 receiver 2 "ledger") (privateRecord 4 2 "receiver" "ledger")
@@ -468,3 +468,76 @@ def r : NamedReceiver := ⟨4, "receiver"⟩
 #guard («Private records».s3 r "ledger" 2).required.eval (records [observation (.instrument .haltProtocol .executedText) true "x",
   observation (.order 4 "receiver" .haltAndDeliver) true "x", observation (.access 4 2 "receiver" "ledger" .recordRequested) false "x"]) view == some false
 end Charter.NewSentenceChecks
+
+/-! Lists, limits read into the permissions they limit, “only” and “alone”, a power used as a
+condition, a number read from the text, and a defined role. -/
+namespace Charter.ListChecks
+open Legislation Charter.Fixtures Charter.RestChecks
+open Charter.Clauses
+
+def attained : List (Entry Q Unit) := launch ++ [observation (.members .holding .entitiesOnly) true "x",
+  observation (.members .operating .entitiesOnly) true "x"]
+def preserved (value : Bool) : List (Entry Q Unit) := observation (.preservation "x" .articlePreserved) value "x" :: attained
+
+-- 4.1: the limit stated for migrations is part of the power to approve any change, and touches only migrations.
+#guard («Approving authority».s1 (.code "x")).condition.eval (records attained) view == some true
+#guard («Approving authority».s1 (.provider "x")).condition.eval (records attained) view == none
+#guard («Approving authority».s1 (.provider "x")).condition.eval (records (preserved false)) view == some false
+#guard («Approving authority».s1 (.provider "x")).condition.eval (records (preserved true)) view == some true
+
+-- 4.3 refers to that power, so a migration that fails the limit does not take effect.
+#guard («Effect of a change».s1 (.provider "x")).condition.eval (records (approved (.provider "x") ++ [observation (.preservation "x" .articlePreserved) false "x"])) view == some false
+
+-- 4.1 “alone”: the act is beyond everyone else's power.
+#guard («Approving authority».s1.others (.code "x") Actor.office).force == .unable
+#guard («Approving authority».s1.others (.code "x") Actor.office).consequence == Effect.approve .office (.code "x")
+#guard («Approving authority».s1.others (.code "x") Actor.office).condition.eval (records attained) view == some true
+#guard («Approving authority».s1.others (.code "x") Actor.agentCompany).condition.eval (records attained) view == some false
+
+-- 1.1 “only the Founding Member”.
+#guard («Current members».s6.others 7 Actor.holding).force == .unable
+#guard («Current members».s6.others 7 Actor.holding).consequence == Effect.exercise .holding .holding ⟨7, .transferInterest rfl⟩
+
+-- 2.1 and 3.2: one fact per item of the list; the rule after the list keeps its number.
+example : «Reserved business».s6 = «Reserved business».s6 := rfl
+example : «Eligible tasks».s8 = «Eligible tasks».s8 := rfl
+#guard («Reserved business».s7 .operating ⟨3, .amendAgreement⟩).force == .must
+
+-- 5.2 and 5.3: “the Trustee” is each person who holds the office, and the rule takes that for granted.
+def inOffice (value : Bool) := records [observation (.instrument .trust .executedText) true "x",
+  observation (.incumbency "pat" .agentCompanyManager) value "x"]
+#guard («Trustee succession».s3 "pat").force == .empowered
+#guard («Trustee succession».s3 "pat").condition.eval (inOffice true) view == some true
+#guard («Trustee succession».s3 "pat").condition.eval (inOffice false) view == some false
+#guard («Conflicted payments».s1 9 "pat").condition.eval (inOffice false) view == some false
+end Charter.ListChecks
+
+/-! What the compiler refuses in lists, in “only”, and in a power used as a condition. -/
+namespace Charter.RefusedLists
+open Legislation Legislation.Proviso
+
+party "the office" := Actor.office
+party "the member" := Actor.memberProcedure
+category "change" := Change
+category "person" := String
+act "approve _" := fun (who : Actor) (change : Change) => Effect.approve who change
+condition "_ has been signed" := fun (change : Change) => Term.read (Q.approval change .signedApproval)
+
+article L "Lists"
+  clause 1.1 "Bad lists"
+    "The office may approve a change if:"
+    "(a) that change has been signed;"
+    "(b) that change has been signed."
+    "The office may approve a change unless:"
+    "Only the office must approve each change."
+    "The member has these duties:"
+    "(a) to approve;"
+    "The office may approve any change if the member may approve that change."
+    "The office may approve a change only when the Auditor has power to approve that change."
+    "“The Auditor” means the person who has been signed."
+end L
+
+rejects "must end “; and” or “; or”", "no lettered items follow the colon", "“only” and “alone” go with",
+    "a colon introduces a list", "no sentence grants this", "is used before the sentence that defines it" in
+  compile_document
+end Charter.RefusedLists

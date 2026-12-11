@@ -24,6 +24,7 @@ structure NamedReceiver where
 structure Migration where
   id : String
 instance : Coe Migration Change := ⟨fun m => .provider m.id⟩
+instance : KindOf Migration Change := ⟨fun | .provider id => some ⟨id⟩ | _ => none⟩
 structure Measurement where
   digest : String
 instance : Coe Measurement Change := ⟨fun m => .code m.digest⟩
@@ -56,15 +57,6 @@ def reservedBusiness {c : Principal} (b : Business c) : Bool := (subjectOf b).re
 /-- Every task is one the charter lists. -/
 def eligibleTask (_ : Task) : Bool := true
 def pinnedProviso : String := "the Legislation package pinned in this repository's lake-manifest.json"
-def launchInEffect (c : Principal) : Cond :=
-  Term.both (executed (.agreement c .launch)) (Term.read (Q.handover .signedTransferDelivered))
-def membersAreEntities : Cond :=
-  Term.both (Term.read (Q.members .holding .entitiesOnly)) (Term.read (Q.members .operating .entitiesOnly))
-def approverAuthority : Change → Cond
-  | .provider migration =>
-    Term.both (Term.both (launchInEffect .operating) (executed .directorCharter))
-      (Term.either (Term.neg membersAreEntities) (Term.read (Q.preservation migration .articlePreserved)))
-  | _ => Term.both (launchInEffect .operating) (executed .directorCharter)
 def publicSince (change : Change) (minutes : Nat) : Cond :=
   Term.atLeast .clock (.plus (.read (Q.publication change .publishedAt)) (.literal minutes))
 
@@ -85,9 +77,8 @@ category "motion" of company := Motion
 category "manager" := Manager
 category "task" := AssessedTask
 category "change" := Change
-category "migration" := Migration
+category "migration" kind of change := Migration
 category "person" := String
-category "trustee" := String
 category "conflicted payment" := Nat
 category "named receiver" := NamedReceiver
 category "request" := Nat
@@ -146,7 +137,7 @@ article I "Membership" mode strict
     "1. To bind the company."
     "2. To amend the company's operating agreement."
     "3. To dissolve the company."
-    "Once the Holding Company's current operating agreement has been executed, the Founding Member has the power to transfer the interest in the Holding Company."
+    "Once the Holding Company's current operating agreement has been executed, only the Founding Member has the power to transfer the interest in the Holding Company."
 
   clause 1.2 "Handover"
     condition "_ has executed its launch agreement" := fun (c : Principal) => executed (.agreement c .launch)
@@ -187,12 +178,13 @@ article II "Management" mode strict
     party "dissolving the company" := MotionSubject.dissolution.reserved
     party "delegating a task under Article III" := MotionSubject.delegation.reserved
 
-    "Retaining the manager is a reserved matter."
-    "Replacing the manager is a reserved matter."
-    "Appointing a successor is a reserved matter."
-    "Amending the operating agreement is a reserved matter."
-    "Dissolving the company is a reserved matter."
-    "Delegating a task under Article III is a reserved matter."
+    "Each of the following is a reserved matter:"
+    "(a) retaining the manager;"
+    "(b) replacing the manager;"
+    "(c) appointing a successor;"
+    "(d) amending the operating agreement;"
+    "(e) dissolving the company; and"
+    "(f) delegating a task under Article III."
     "When a company's launch agreement is in effect and a motion concerns a reserved matter, the member must obtain the Director's decision on that motion."
 
   clause 2.2 "Decisions and signatures"
@@ -241,7 +233,10 @@ article III "Administrative agency" mode strict
     condition "_ is code signing without an independent nonhuman signer" := fun (t : AssessedTask) => (Term.literal (t.task == .signCode && !t.independentNonhumanSigner) : Cond)
     act "delegate _ to the Administrative Agent for _" := fun (who : Actor) (t : AssessedTask) (c : Principal) (serial : Nat) => Effect.exercise who c ⟨serial, .delegate t.task⟩
 
-    "A task requires a human intermediary if the vendor for that task requires a human contact, the vendor for that task requires a human account holder, or that task is code signing without an independent nonhuman signer."
+    "A task requires a human intermediary if:"
+    "(a) the vendor for that task requires a human contact;"
+    "(b) the vendor for that task requires a human account holder; or"
+    "(c) that task is code signing without an independent nonhuman signer."
     "The member must not delegate a task to the Administrative Agent for a company unless that task requires a human intermediary."
 
   clause 3.2 "Eligible tasks"
@@ -255,20 +250,26 @@ article III "Administrative agency" mode strict
     party "managing model access" := eligibleTask .inference
     party "code signing" := eligibleTask .signCode
 
-    "Service of process is an eligible assignment."
-    "Handling notices is an eligible assignment."
-    "Managing domains is an eligible assignment."
-    "Managing email is an eligible assignment."
-    "Managing the shared drive is an eligible assignment."
-    "Managing the GitHub organization is an eligible assignment."
-    "Managing model access is an eligible assignment."
-    "Code signing is an eligible assignment."
+    "Each of the following is an eligible assignment:"
+    "(a) service of process;"
+    "(b) handling notices;"
+    "(c) managing domains;"
+    "(d) managing email;"
+    "(e) managing the shared drive;"
+    "(f) managing the GitHub organization;"
+    "(g) managing model access; and"
+    "(h) code signing."
 
   clause 3.3 "Individual delegations"
     condition "_ delegates _" := fun {c : Principal} (m : Motion c) (t : AssessedTask) => (Term.literal (decide (m.business = .delegate t.task)) : Cond)
     act "perform _ for _ under _" := fun (who : Entity) (_ : AssessedTask) (c : Principal) (m : Motion c) => Effect.actAsAgent who c m
 
-    "The Administrative Agent has power to perform a task for a company under a motion if that motion delegates that task, that task requires a human intermediary, that company is a grantor of authority to the Administrative Agent, the Director has resolved that motion, and the office has signed the record for that motion."
+    "The Administrative Agent has power to perform a task for a company under a motion if:"
+    "(a) that motion delegates that task;"
+    "(b) that task requires a human intermediary;"
+    "(c) that company is a grantor of authority to the Administrative Agent;"
+    "(d) the Director has resolved that motion; and"
+    "(e) the office has signed the record for that motion."
 
   clause 3.4 "Agency instruments"
     status "_ is a grantor of authority to the Administrative Agent" := grantor
@@ -287,26 +288,29 @@ article IV "Approval of changes" mode strict
     party "the designated approver for changes to its own role" := Actor.agentCompany
     condition "the verifier has attested that the successor in _ preserves Article X" := fun (m : Migration) => Term.read (Q.preservation m.id .articlePreserved)
 
-    "If the Operating Company's launch agreement is in effect and the Director charter has been executed, the Administrative Agent has power to approve any change."
-    "The Administrative Agent is the designated approver for office code changes."
-    "The Administrative Agent is the designated approver for migrations to a successor provider."
-    "The Administrative Agent is the designated approver for changes to its own role."
+    "If the Operating Company's launch agreement is in effect and the Director charter has been executed, the Administrative Agent alone has power to approve any change."
+    "The Administrative Agent is the designated approver for each of the following:"
+    "(a) office code changes;"
+    "(b) migrations to a successor provider; and"
+    "(c) changes to its own role."
     "The Administrative Agent has power to approve a migration only when autonomy has not been attained or the verifier has attested that the successor in that migration preserves Article X."
 
   clause 4.2 "Publication period"
     status "the publication period for _ is complete" := publicationComplete
-    condition "_ has been public for seventy-two hours" := fun (change : Change) => publicSince change (72 * 60)
+    condition "_ has been public for at least _ hours" := fun (change : Change) (hours : Nat) => publicSince change (hours * 60)
     condition "_ has been public" := fun (change : Change) => publicSince change 0
 
-    "The publication period for a change is complete if the same change has been public for seventy-two hours."
+    "The publication period for a change is complete if the same change has been public for at least 72 hours."
     "The publication period for a change is complete if autonomy has not been attained and the same change has been public."
 
   clause 4.3 "Effect of a change"
     status "_ takes effect" := effective
-    condition "the Administrative Agent has authority to approve _" := approverAuthority
     condition "the Administrative Agent has signed _" := fun (change : Change) => Term.read (Q.approval change .signedApproval)
 
-    "A change takes effect when the Administrative Agent has authority to approve it, the Administrative Agent has signed it, and the publication period for the same change is complete."
+    "A change takes effect when:"
+    "(a) the Administrative Agent has power to approve it;"
+    "(b) the Administrative Agent has signed it; and"
+    "(c) the publication period for the same change is complete."
 
 end IV
 
@@ -325,15 +329,15 @@ article V "Trust administration" mode strict
 
     status "_ holds the office of trustee"
 
-    "A person has power to administer the trust if the trust instrument has been executed and that person serves as manager of the Administrative Agent."
     "A person holds the office of trustee when the trust instrument has been executed and that person serves as manager of the Administrative Agent."
+    "“The Trustee” means the person who holds the office of trustee."
+    "The Trustee has power to administer the trust."
 
   clause 5.3 "Conflicted payments"
     act "pay the Administrative Agent _" := fun (trustee : String) (payment : Nat) => Effect.trustPayment trustee Entity.agentCompany payment
     condition "the trust instrument authorizes _" := fun (_payment : Nat) => Issue.payAgent.unresolved
 
-    "When the trust instrument authorizes a conflicted payment, a trustee may pay the Administrative Agent that conflicted payment."
-    "A trustee may pay the Administrative Agent a conflicted payment only while that trustee holds the office of trustee."
+    "When the trust instrument authorizes a conflicted payment, the Trustee may pay the Administrative Agent that conflicted payment."
 
   clause 5.4 "Trust cash"
     asset "the trust account" := Asset.trustUSD
