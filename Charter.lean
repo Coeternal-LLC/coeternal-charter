@@ -300,6 +300,46 @@ def managerControl (c : Principal) (manager : String) : Norm :=
   legal_rule "2.5" "The manager must not impair the Director's authority." using ManagerControlTerms(c, manager)
 
 /-!
+### 2.6 Operating parameters
+
+“Operating parameters” means the limits on the manager's acts that the Director's latest signed decision setting them states. Once the launch agreement is in effect and the Director charter has been executed, the Director has power to set the manager's operating parameters. The manager must not bind the company in the ordinary course unless the operating parameters permit the act. The office must not carry out the manager's act unless the operating parameters permit it.
+-/
+
+/- The parameters narrow clause 2.3 and never widen it: they appear only as an
+exception to the two prohibitions below, so no record of them can supply a
+power the charter does not grant. Their form (a table of limits, later code)
+is the Director's choice. The office applies them and reports, for each act,
+whether the parameters in force permit it; with none in force, nothing is
+permitted. -/
+def parametersSource : String :=
+  "the latest Director decision setting the manager's operating parameters, as signed by the office"
+
+phrasebook OperatingParametersTerms (c : Principal) (manager : String) (serial : Nat) where
+  | "the limits on the manager's acts that the Director's latest signed decision setting them states" => parametersSource
+  | "the Director" => Actor.director
+  | "set the manager's operating parameters" => fun (actor : Actor) => (.setParameters actor c manager : Effect)
+  | "the launch agreement is in effect" => (launchAgreement c : Cond)
+  | "the Director charter has been executed" => (executed .directorCharter : Cond)
+  | "The manager" => Actor.manager manager
+  | "bind the company in the ordinary course" => fun (actor : Actor) => (.exercise actor c ⟨serial, .bind⟩ : Effect)
+  | "the operating parameters permit the act" => (Term.read (Q.parameters c manager serial .permitted) : Cond)
+  | "The office" => Actor.office
+  | "carry out the manager's act" => fun (actor : Actor) => (.carryOut actor manager c ⟨serial, .bind⟩ : Effect)
+  | "the operating parameters permit it" => (Term.read (Q.parameters c manager serial .permitted) : Cond)
+
+def operatingParameters :=
+  legal_definition "2.6" "“Operating parameters” means the limits on the manager's acts that the Director's latest signed decision setting them states." using OperatingParametersTerms(.operating, "", 0)
+
+def setParameters (c : Principal) (manager : String) : Norm :=
+  legal_rule "2.6" "Once the launch agreement is in effect and the Director charter has been executed, the Director has power to set the manager's operating parameters." using OperatingParametersTerms(c, manager, 0)
+
+def managerWithinParameters (c : Principal) (manager : String) (serial : Nat) : Norm :=
+  legal_rule "2.6" "The manager must not bind the company in the ordinary course unless the operating parameters permit the act." using OperatingParametersTerms(c, manager, serial)
+
+def officeWithinParameters (c : Principal) (manager : String) (serial : Nat) : Norm :=
+  legal_rule "2.6" "The office must not carry out the manager's act unless the operating parameters permit it." using OperatingParametersTerms(c, manager, serial)
+
+/-!
 ## III. Administrative agency
 -/
 
@@ -1048,6 +1088,7 @@ so the compliance policy may use them but may not define them again. -/
 def charterTerms : List String := ["company", "companies", "entity", "entities", "the three entities",
   "the Holding Company", "the Operating Company", "the Administrative Agent", "the Founding Member",
   "the office", "the Director", "the manager", "the member", "Reserved matters", "Eligible assignments",
+  "Operating parameters",
   "office key", "autonomous", "the distribution threshold", "the combined value of the holdings",
   "the publication period", "the key holders", "the trust", "Proviso reading"]
 

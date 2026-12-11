@@ -101,6 +101,7 @@ evidence_vocabulary Q withIssuer Issuer where
   | signature (c : Principal) (m : Motion c) fields [officeSignedRecord] returns .truth issuedBy .office citing "II"
   | decision (c : Principal) (m : Motion c) fields [directorResolved] returns .truth issuedBy .director citing "II"
   | hiredManager (c : Principal) (manager : String) fields [retained] returns .truth issuedBy .office citing "II"
+  | parameters (c : Principal) (manager : String) (serial : Nat) fields [permitted] returns .truth issuedBy .office citing "2.6"
   | succession (c : Principal) (outgoing : String) fields [successorConfigured] returns .truth issuedBy .office citing "2.4"
   | approval (change : Change) fields [signedApproval] returns .truth issuedBy .agentCompany citing "IV"
   | publication (change : Change) fields [publishedAt] returns (.quantity .minutes) issuedBy .office citing "IV"
@@ -142,6 +143,8 @@ inductive Effect
   | memberWriting (c : Principal) (m : Motion c)
   | assignSuccessor (who : Actor) (c : Principal)
   | undertakeTasks (who : Actor) (c : Principal) | impairDirector (who : Actor) (c : Principal)
+  | setParameters (who : Actor) (c : Principal) (manager : String)
+  | carryOut (who : Actor) (manager : String) (c : Principal) (m : Motion c)
   | necessaryIntermediary (task : Task) | considerTask (who : Actor) (task : Task)
   | grantor (company : Principal) | effective (change : Change)
   | autonomous (company : Principal) | publicationComplete (change : Change)

@@ -163,3 +163,23 @@ example (c : Principal) (m : Motion c) :
 example (c : Principal) (m : Motion c) :
     (decisionWriting c m).consequence = .memberWriting c m := rfl
 end Charter
+
+namespace Charter.Fixtures
+open Legislation
+
+-- 2.6: the parameters are an exception to two prohibitions, never a power.
+def permits (ok : Bool) := [observation (.parameters .operating "A" 3 .permitted) ok "office reading of the parameters in force"]
+#guard (managerWithinParameters .operating "A" 3).force == .mustNot
+#guard (officeWithinParameters .operating "A" 3).force == .mustNot
+#guard (officeWithinParameters .operating "A" 3).consequence == .carryOut .office "A" .operating ⟨3, .bind⟩
+-- The prohibition applies when the parameters do not permit the act, and not when they do.
+#guard (managerWithinParameters .operating "A" 3).condition.eval (records (permits false)) view == some true
+#guard (managerWithinParameters .operating "A" 3).condition.eval (records (permits true)) view == some false
+#guard (officeWithinParameters .operating "A" 3).condition.eval (records (permits true)) view == some false
+-- A permit for one act says nothing about another.
+#guard (officeWithinParameters .operating "A" 4).condition.eval (records (permits true)) view == none
+-- The Director's power to set them follows the launch conditions of 2.3.
+#guard (setParameters .operating "A").force == .empowered
+#guard (setParameters .operating "A").consequence == .setParameters .director .operating "A"
+example : (setParameters .operating "A").condition = .both (launchAgreement .operating) (executed .directorCharter) := rfl
+end Charter.Fixtures
