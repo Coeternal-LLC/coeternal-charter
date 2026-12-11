@@ -392,3 +392,35 @@ def approved (change : Change) : List (Entry Q Unit) := launch ++ [observation (
   (records (observation (.attestation "k" "d" .boundToInstance) true "x" :: approved (.code "d")))
   ((officeKey "k" "d").condition.eval (records (observation (.attestation "k" "d" .boundToInstance) true "x" :: approved (.code "d"))) view)
 end Charter.RestChecks
+
+/-! What “a” means is settled by the sentence, or left open. -/
+namespace Charter.Readings
+open Legislation Legislation.Proviso Charter.Fixtures
+
+party "the member" := Actor.memberProcedure
+category "task" := Task
+category "manager" := String
+act "consider _" := fun (who : Actor) (t : Task) => Effect.considerTask who t
+condition "_ is urgent" := fun (t : Task) => (Term.literal (t == .service) : Cond)
+condition "_ is retained" := fun (m : String) => Term.read (Q.hiredManager .operating m .retained)
+
+-- Settled: the task is what a prohibition covers, and the manager sits in an “if” clause.
+"The member must not consider a task if a manager is retained."
+-- Open: “unless a manager is retained” may mean some manager or every manager.
+"The member must not consider a task unless a manager is retained."
+-- Open: a duty to consider “a task” may be a duty for one task or for each.
+"The member must consider a task if a manager is retained."
+-- Settled by the words.
+"The member must consider every task unless every manager is retained."
+-- Settled: the task is mentioned again in another clause.
+"The member must consider a task if that task is urgent."
+compile_document
+
+def retained (v : Bool) := records [observation (.hiredManager .operating "alice" .retained) v "register"]
+#guard (Clauses.«the document».s1 .service "alice").condition.eval (retained true) view == some true
+#guard (Clauses.«the document».s2 .service "alice").condition.eval (retained false) view == none
+#guard (Clauses.«the document».s2 .service "alice").condition.eval (retained true) view == some false
+#guard (Clauses.«the document».s3 .service "alice").condition.eval (retained true) view == none
+#guard (Clauses.«the document».s4 .service "alice").condition.eval (retained false) view == some true
+#guard (Clauses.«the document».s5 .service).condition.eval (retained false) view == some true
+end Charter.Readings
