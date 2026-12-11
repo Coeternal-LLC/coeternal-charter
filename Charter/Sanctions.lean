@@ -1,6 +1,6 @@
-import Charter
+import Charter.FirstSurface
 
--- [old Proviso] Every clause in this file is written in the first Proviso surface (phrasebooks and legal_* forms).
+-- Every clause in this file is still written in the first Proviso surface (phrasebooks and legal_* forms). Not yet redrafted.
 namespace Charter.Sanctions
 open Legislation Charter
 

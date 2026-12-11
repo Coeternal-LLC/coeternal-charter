@@ -1,9 +1,9 @@
-import Charter.SecondSurface
 import Charter
+import Charter.FirstSurface
 import Charter.ExampleEvidence
 
-/-! [new Proviso] Checks on Article VIII as written in the second surface. -/
-namespace Charter.SecondSurfaceChecks
+/-! Checks on the charter in Charter.lean, including its agreement with the first encoding. -/
+namespace Charter.ProvisoChecks
 open Legislation Legislation.Proviso Charter.Fixtures
 
 def wallets : List Asset := [.operatingWallet, .holdingWallet]
@@ -100,7 +100,7 @@ def bothEntities := records [observation (.members .holding .entitiesOnly) true 
 /-- A per-decision certificate over the new terms, checked by the kernel. -/
 theorem dutyEstablished : Established plain (viewAt 20) payout.condition := by
   unfold Established; decide +kernel
-end Charter.SecondSurfaceChecks
+end Charter.ProvisoChecks
 
 /-! The original text of Article VIII, kept, with what is compiled in its place. -/
 namespace Charter.AsWritten
@@ -157,9 +157,9 @@ end VIII
 compile_document
 
 -- The substitutes give the same result as the strict article.
-open Charter.Fixtures Charter.SecondSurfaceChecks in
+open Charter.Fixtures Charter.ProvisoChecks in
 #guard Vocab.term.excess.eval plain (viewAt 20) == some 1000000
-open Charter.Fixtures Charter.SecondSurfaceChecks in
+open Charter.Fixtures Charter.ProvisoChecks in
 #guard Clauses.«Charitable overflow».s7.condition.eval plain (viewAt 20) == some true
 #guard Clauses.«Charitable overflow».s8.consequence == Effect.amend .memberProcedure "Charitable overflow"
 end Charter.AsWritten
