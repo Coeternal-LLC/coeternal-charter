@@ -2,6 +2,8 @@ import Charter.Docket
 import Law.Core.Governance
 import Law.Modules.LegalEnglish
 
+-- [old Proviso] Every clause in this file is written in the first Proviso surface (phrasebooks and legal_* forms).
+-- The second surface is Law.Modules.Proviso; Article VIII is rewritten in it in Charter/SecondSurface.lean.
 namespace Charter
 open Legislation
 
@@ -741,6 +743,7 @@ phrasebook HaltDischargeTerms where
 theorem haltDischarge :
   legal_fact "The duties outstanding after a halt are the duties outstanding before it." using HaltDischargeTerms() := rfl
 
+-- [old Proviso] Article VIII below is superseded in draft by Charter/SecondSurface.lean. It is kept because the checks still read it.
 /-!
 ## VIII. Property and distributions
 -/

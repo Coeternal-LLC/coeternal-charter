@@ -1,5 +1,6 @@
 import Charter
 
+-- [old Proviso] Every clause in this file is written in the first Proviso surface (phrasebooks and legal_* forms).
 namespace Charter.Sanctions
 open Legislation Charter
 

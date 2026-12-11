@@ -12,6 +12,8 @@ lake exe charter gaps
 
 To render the full charter with Verso, run `lake build :literateHtml` and open `.lake/build/literate-html/index.html`. After editing the literate source, run `python3 scripts/charter_markdown.py` to refresh the Verso paragraphs and GitHub view.
 
+> **[old Proviso]** The charter and the compliance policy are written in the first Proviso surface. `Charter/SecondSurface.lean` redrafts Article VIII in the second surface, and `Charter/SecondSurfaceChecks.lean` checks it.
+
 Each numbered paragraph is drawn verbatim from its `legal_rule`, `legal_limit` and `legal_fact` sentences. Edit the sentence in Lean. Its named `phrasebook` defines the permitted nouns, actions and evidence for that context. The grammar fixes the meanings of connectives, modals, comparisons and enumerations. Changing a primitive reading is a substantive drafting edit. The publication workflow checks that every displayed paragraph matches its source and runs the charter checks.
 
 The default build checks the examples. The first reader command explains six cases, including a single resolution used by both companies and a manager binding the Operating Company in the ordinary course. The second prints the open drafting docket. Lake fetches the legislative DSL at the commit pinned in the package manifest.

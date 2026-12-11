@@ -1,5 +1,6 @@
 import Law.Core.Drafting
 import Law.Core.RecordBook
+import Law.Modules.Proviso
 namespace Charter
 open Legislation
 
@@ -125,6 +126,12 @@ evidence_vocabulary Q withIssuer Issuer where
   | operatorKey (operator key : String) fields [registered] returns .truth issuedBy .companyRecord citing "XI"
   | signedEntry (entry key : String) fields [verified] returns .truth issuedBy .companyRecord citing "XI"
   | designation (operator : String) fields [foundingMember] returns .truth issuedBy (.custodian .designationSchedule) citing "XI"
+  -- A figure of a valuation is asked for the time that valuation states.
+  | valuation fields [statedAt] returns (.quantity .minutes) issuedBy .office citing "VIII"
+  | cryptoIn (wallets : List Asset) (stated : Nat) fields [usdCents] returns (.quantity .cents) issuedBy .office citing "VIII"
+  | cashBalance (stated : Nat) fields [usdCents] returns (.quantity .cents) issuedBy .bank citing "VIII"
+  | heldFunds (stated : Nat) fields [usdCents] returns (.quantity .cents) issuedBy .office citing "XI"
+  | overflowPaid (stated : Nat) fields [paid] returns .truth issuedBy .bank citing "VIII"
 
 abbrev Cond := Formula Q
 abbrev Book := RecordBook Q Unit
@@ -160,6 +167,9 @@ inductive Effect
   | perform (debtor : Entity) (d : Obligation)
   | sanctions (who : Actor) (act : SanctionsAct)
   | followPolicy (who : Actor) | superior (clause : String) | superiorDefinition (term : String) | superiorText (document : String) | founderWriting (entry : String)
+  | pay (who : Actor) (ein : String) | amend (who : Actor) (clause : String)
   deriving Repr, DecidableEq
 abbrev Norm := Rule Q Effect
+
+proviso_vocabulary Q Effect Owner
 end Charter
