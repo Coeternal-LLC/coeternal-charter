@@ -62,6 +62,7 @@ party "the Founding Member" := Actor.founder
 party "the Operating Company" := Owner.entity .operating, Principal.operating, Actor.operating, Entity.operating
 party "the Holding Company" := Owner.entity .holding, Principal.holding, Actor.holding, Entity.holding
 party "the Administrative Agent" := Actor.agentCompany, Entity.agentCompany
+party "the trust" := Owner.trust
 party "the Court of Chancery" := Actor.chancery
 party "the Attorney General" := Actor.attorneyGeneral
 
@@ -289,6 +290,9 @@ article V "Trust administration"
       read as "A trustee may pay the Administrative Agent a conflicted payment only while that trustee holds the office of trustee."
 
   clause 5.4 "Trust cash"
+    asset "the trust account" := Asset.trustUSD
+
+    added "The trust owns the trust account."
     sorry "Trust cash is included in the combined cash valuation."
 
 end V
@@ -375,9 +379,10 @@ article VIII "Property and distributions" mode strict
   clause 8.1 "Valuation"
     statement "valuation" := valuation
     quantity "the value of the crypto in" per valuation := cryptoIn
-    quantity "the cash balance" per valuation := cashBalance
+    quantity "the cash in" per valuation := cashIn
 
     "“The value of crypto” means the value of the crypto in the operating wallet and the holding wallet."
+    "“The cash balance” means the cash in the trust account."
     "“Valuation” means a statement by the office, as of one time and in US dollars, of the value of crypto, the cash balance reported by the bank, and held funds (defined in Article XI)."
     "“Combined holdings” means, at the most recent valuation, the value of crypto plus the cash balance, less held funds."
 

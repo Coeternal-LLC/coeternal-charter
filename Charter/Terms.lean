@@ -130,6 +130,7 @@ evidence_vocabulary Q withIssuer Issuer where
   | valuation fields [statedAt] returns (.quantity .minutes) issuedBy .office citing "VIII"
   | cryptoIn (wallets : List Asset) (stated : Nat) fields [usdCents] returns (.quantity .cents) issuedBy .office citing "VIII"
   | cashBalance (stated : Nat) fields [usdCents] returns (.quantity .cents) issuedBy .bank citing "VIII"
+  | cashIn (accounts : List Asset) (stated : Nat) fields [usdCents] returns (.quantity .cents) issuedBy .bank citing "VIII"
   | heldFunds (stated : Nat) fields [usdCents] returns (.quantity .cents) issuedBy .office citing "XI"
   | overflowPaid (stated : Nat) fields [paid] returns .truth issuedBy .bank citing "VIII"
 

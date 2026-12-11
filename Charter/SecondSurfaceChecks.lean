@@ -13,8 +13,10 @@ def wallets : List Asset := [.operatingWallet, .holdingWallet]
 def valuation (minute crypto cash held : Nat) (paid : Option Bool := some false) : List (Entry Q Unit) := [
   observationAt minute (.valuation .statedAt) minute "office valuation statement",
   observationAt minute (.cryptoIn wallets minute .usdCents) crypto "office crypto valuation",
-  observationAt minute (.cashBalance minute .usdCents) cash "bank statement",
-  observationAt minute (.heldFunds minute .usdCents) held "office held-funds report"] ++
+  observationAt minute (.cashIn [.trustUSD] minute .usdCents) cash "bank statement",
+  observationAt minute (.heldFunds minute .usdCents) held "office held-funds report",
+  -- The as-written reading further down still asks for one undivided cash figure.
+  observationAt minute (.cashBalance minute .usdCents) cash "bank statement"] ++
   (paid.map (fun p => observationAt minute (.overflowPaid minute .paid) p "bank payment report")).toList
 
 def combined := Charter.Vocab.term.«Combined holdings»
@@ -41,7 +43,7 @@ def cryptoOnly := [observationAt 70 (.valuation .statedAt) 70 "second statement"
 -- A figure recorded after the statement still counts, because it is recorded for that valuation.
 def lateFigure := records [observationAt 10 (.valuation .statedAt) 10 "statement",
   observationAt 12 (.cryptoIn wallets 10 .usdCents) 26000000 "crypto, recorded two minutes later",
-  observationAt 10 (.cashBalance 10 .usdCents) 0 "cash", observationAt 10 (.heldFunds 10 .usdCents) 0 "held"]
+  observationAt 10 (.cashIn [.trustUSD] 10 .usdCents) 0 "cash", observationAt 10 (.heldFunds 10 .usdCents) 0 "held"]
 #guard excess.eval lateFigure (viewAt 11) == none
 #guard excess.eval lateFigure (viewAt 20) == some 1000000
 
@@ -52,7 +54,7 @@ def lateFigure := records [observationAt 10 (.valuation .statedAt) 10 "statement
 -- A crypto figure for a different set of wallets does not answer the question.
 #guard excess.eval (records ([observationAt 10 (.valuation .statedAt) 10 "statement",
   observationAt 10 (.cryptoIn [.operatingWallet] 10 .usdCents) 26000000 "one wallet only",
-  observationAt 10 (.cashBalance 10 .usdCents) 0 "cash", observationAt 10 (.heldFunds 10 .usdCents) 0 "held"])) (viewAt 20) == none
+  observationAt 10 (.cashIn [.trustUSD] 10 .usdCents) 0 "cash", observationAt 10 (.heldFunds 10 .usdCents) 0 "held"])) (viewAt 20) == none
 
 -- The duty to pay: over the threshold and not yet paid.
 #guard payout.force == .must
