@@ -53,8 +53,6 @@ def approverAuthority : Change → Cond
   | _ => Term.both (launchInEffect .operating) (executed .directorCharter)
 def publicSince (change : Change) (minutes : Nat) : Cond :=
   Term.atLeast .clock (.plus (.read (Q.publication change .publishedAt)) (.literal minutes))
-def haltApplies (r : NamedReceiver) : Cond :=
-  Term.both (executed .haltProtocol) (Term.read (Q.order r.order r.name .haltAndDeliver))
 
 party "the office" := Actor.office, Issuer.office
 party "the bank" := Issuer.bank
@@ -137,7 +135,10 @@ article I "Membership"
     condition "the signed transfer has been delivered" := Term.read (Q.handover .signedTransferDelivered)
     act "follow this charter's procedure for _" := fun (who : Actor) (c : Principal) => Effect.useProcedure who c
 
+    status "_'s launch agreement is in effect"
+
     "Once any company has executed its launch agreement and the signed transfer has been delivered, the member must follow this charter's procedure for that company."
+    added "A company's launch agreement is in effect when that company has executed its launch agreement and the signed transfer has been delivered."
 
   clause 1.3 "Joint resolutions"
     act "record a joint resolution on behalf of _ on _" := fun (who : Actor) (c : Principal) (m : Motion c) => Effect.recordPart who c m
@@ -157,7 +158,6 @@ end I
 article II "Management"
 
   clause 2.1 "Reserved business"
-    condition "_'s launch agreement is in effect" := launchInEffect
     condition "_ concerns a reserved matter" := fun {c : Principal} (m : Motion c) => (Term.literal (reservedBusiness m.business) : Cond)
     act "obtain the Director's decision on _" := fun (who : Actor) {c : Principal} (m : Motion c) => Effect.obtainDecision who c m
 
@@ -274,17 +274,19 @@ article V "Trust administration"
     act "administer the trust" := fun (person : String) => Effect.trustAdministration person
     condition "_ serves as manager of the Administrative Agent" := fun (person : String) => Term.read (Q.incumbency person .agentCompanyManager)
 
+    status "_ holds the office of trustee"
+
     "A person has power to administer the trust if the trust instrument has been executed and that person serves as manager of the Administrative Agent."
+    added "A person holds the office of trustee when the trust instrument has been executed and that person serves as manager of the Administrative Agent."
 
   clause 5.3 "Conflicted payments"
     act "pay the Administrative Agent _" := fun (trustee : String) (payment : Nat) => Effect.trustPayment trustee Entity.agentCompany payment
     condition "the trust instrument authorizes _" := fun (_payment : Nat) => Issue.payAgent.unresolved
-    condition "_ holds office" := fun (person : String) => Term.both (executed .trust) (Term.read (Q.incumbency person .agentCompanyManager))
 
     "The trustee may pay the Administrative Agent when the trust instrument authorizes the conflicted payment."
       read as "When the trust instrument authorizes a conflicted payment, a trustee may pay the Administrative Agent that conflicted payment."
     "The trustee may pay the Administrative Agent only while the trustee holds office."
-      read as "A trustee may pay the Administrative Agent a conflicted payment only while that trustee holds office."
+      read as "A trustee may pay the Administrative Agent a conflicted payment only while that trustee holds the office of trustee."
 
   clause 5.4 "Trust cash"
     sorry "Trust cash is included in the combined cash valuation."
@@ -294,6 +296,7 @@ end V
 article VI "Receivership"
 
   clause 6.1 "Halt and delivery"
+    status "the halt order applies to _"
     condition "the halt protocol has been executed" := executed .haltProtocol
     condition "the court orders delivery to _" := fun (r : NamedReceiver) => Term.read (Q.order r.order r.name .haltAndDeliver)
     act "halt operations for _" := fun (who : Actor) (r : NamedReceiver) => Effect.stop who r.order r.name
@@ -301,9 +304,9 @@ article VI "Receivership"
 
     "If the halt protocol has been executed and the court orders delivery to a named receiver, the key holders must halt operations and deliver the assets to that receiver."
       read as "If the halt protocol has been executed and the court orders delivery to a named receiver, the key holders must halt operations for that receiver and deliver the assets to that receiver."
+    added "The halt order applies to a named receiver when the halt protocol has been executed and the court orders delivery to that receiver."
 
   clause 6.2 "Release of assets"
-    condition "the halt order applies to _" := haltApplies
     condition "the court directs release to _" := fun (r : NamedReceiver) => Term.read (Q.order r.order r.name .release)
     act "release the assets to _" := fun (who : Actor) (r : NamedReceiver) => Effect.release who r.order r.name
 
@@ -341,14 +344,11 @@ article VII "Continuing duties"
     act "delete the customer data covered by _" := fun (who : Entity) (request : Nat) => Effect.perform who (.deletion request)
 
     "Once a customer pays for a certificate, the Operating Company must issue it as a signed entry in the company log."
-    "Once a customer pays for a print order, the company must fulfill it through its print provider."
-      read as "Once a customer pays for a print order, the Operating Company must fulfill it through its print provider."
-    "If an order fails, the company must refund it."
-      read as "If an order fails, the Operating Company must refund it."
+    "Once a customer pays for a print order, the Operating Company must fulfill it through its print provider."
+    "If an order fails, the Operating Company must refund it."
     "The company must keep customer data confidential while it holds that data."
       read as "The Operating Company must keep any customer's data confidential while the Operating Company holds that customer's data."
-    "If the company receives a deletion request and the deletion terms have been settled, the company must delete the customer data covered by that request."
-      read as "If the Operating Company receives a deletion request and the deletion terms have been settled, the Operating Company must delete the customer data covered by that request."
+    "If the Operating Company receives a deletion request and the deletion terms have been settled, the Operating Company must delete the customer data covered by that request."
 
   clause 7.2 "Annual obligations"
     act "pay _'s annual Delaware tax for _" := fun (who : Entity) (e : Entity) (year : Nat) => Effect.perform who (.annualTax e year)
