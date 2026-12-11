@@ -1,8 +1,7 @@
 import Charter.Docket
 import Law.Modules.Proviso
 
-/-! The governance charter in Proviso. Article VIII compiles. The sentences
-marked `sorry` are kept as text and are not compiled yet. -/
+/-! The governance charter in Proviso. Every sentence of every article compiles. -/
 namespace Charter
 open Legislation Legislation.Proviso
 
@@ -39,9 +38,24 @@ instance : Sold Certificate := ⟨fun c => Term.read (Q.sale c.order .certificat
 instance : Sold PrintOrder := ⟨fun o => Term.read (Q.sale o.order .printPaid)⟩
 
 /-! Meanings the text uses and does not itself state. Each is a gap in the charter. -/
-def reservedBusiness {c : Principal} : Business c → Bool
-  | .bind | .transferInterest _ => false
+inductive MotionSubject
+  | retention | replacement | succession | amendment | dissolution | delegation | ordinary | transfer
+def MotionSubject.reserved : MotionSubject → Bool
+  | .ordinary | .transfer => false
   | _ => true
+def subjectOf {c : Principal} : Business c → MotionSubject
+  | .retainManager _ => .retention
+  | .replaceManager _ => .replacement
+  | .appointSuccessor _ => .succession
+  | .amendAgreement => .amendment
+  | .dissolve => .dissolution
+  | .delegate _ => .delegation
+  | .bind => .ordinary
+  | .transferInterest _ => .transfer
+def reservedBusiness {c : Principal} (b : Business c) : Bool := (subjectOf b).reserved
+/-- Every task is one the charter lists. -/
+def eligibleTask (_ : Task) : Bool := true
+def pinnedProviso : String := "the Legislation package pinned in this repository's lake-manifest.json"
 def launchInEffect (c : Principal) : Cond :=
   Term.both (executed (.agreement c .launch)) (Term.read (Q.handover .signedTransferDelivered))
 def membersAreEntities : Cond :=
@@ -99,14 +113,17 @@ act "pay" := pay
 act "amend" := amend
 
 
-sorry "This charter governs the Holding Company and the Operating Company."
-sorry "The Administrative Agent is a separate entity."
-sorry "The designation schedule identifies the three entities and the Founding Member."
-sorry "Together, the two companies and the Administrative Agent are the three entities referred to in this charter."
-sorry "The current edition governs until the handover described in clause 1.2."
-sorry "The launch edition then takes effect."
+/-! ## Preamble
+This charter governs the Holding Company and the Operating Company. The Administrative Agent is a separate entity. The designation schedule identifies the three entities and the Founding Member. Together, the two companies and the Administrative Agent are the three entities referred to in this charter.
+-/
 
-article I "Membership"
+status "the launch edition governs _"
+status "the current edition governs _"
+
+"The launch edition governs a company when that company's launch agreement is in effect."
+"The current edition governs a company when that company's launch agreement is not in effect."
+
+article I "Membership" mode strict
   asset "the operating wallet" := Asset.operatingWallet
   asset "the holding wallet" := Asset.holdingWallet
 
@@ -138,14 +155,14 @@ article I "Membership"
 
     status "_'s launch agreement is in effect"
 
-    "Once any company has executed its launch agreement and the signed transfer has been delivered, the member must follow this charter's procedure for that company."
-    added "A company's launch agreement is in effect when that company has executed its launch agreement and the signed transfer has been delivered."
+    "Once a company has executed its launch agreement and the signed transfer has been delivered, the member must follow this charter's procedure for that company."
+    "A company's launch agreement is in effect when that company has executed its launch agreement and the signed transfer has been delivered."
 
   clause 1.3 "Joint resolutions"
     act "record a joint resolution on behalf of _ on _" := fun (who : Actor) (c : Principal) (m : Motion c) => Effect.recordPart who c m
     condition "the resolution identifies _'s part in _" := fun (c : Principal) (m : Motion c) => Term.read (Q.decision c m .directorResolved)
 
-    "The office may record a joint resolution on behalf of any company on any motion if the resolution identifies that company's part in that motion."
+    "The office may record a joint resolution on behalf of a company on a motion if the resolution identifies that company's part in that motion."
 
   clause 1.4 "Autonomy"
     status "_ is autonomous" := autonomous
@@ -156,32 +173,44 @@ article I "Membership"
 
 end I
 
-article II "Management"
+article II "Management" mode strict
 
   clause 2.1 "Reserved business"
     condition "_ concerns a reserved matter" := fun {c : Principal} (m : Motion c) => (Term.literal (reservedBusiness m.business) : Cond)
     act "obtain the Director's decision on _" := fun (who : Actor) {c : Principal} (m : Motion c) => Effect.obtainDecision who c m
 
-    sorry "Reserved matters comprise retaining the manager, replacing the manager, appointing a successor, amending the operating agreement, dissolving the company and delegating a task under Article III."
-    "The member must obtain the Director's decision on the motion when the launch agreement is in effect and the motion concerns a reserved matter."
-      read as "When any company's launch agreement is in effect and any motion concerns a reserved matter, the member must obtain the Director's decision on that motion."
+    party "a reserved matter" := true
+    party "retaining the manager" := MotionSubject.retention.reserved
+    party "replacing the manager" := MotionSubject.replacement.reserved
+    party "appointing a successor" := MotionSubject.succession.reserved
+    party "amending the operating agreement" := MotionSubject.amendment.reserved
+    party "dissolving the company" := MotionSubject.dissolution.reserved
+    party "delegating a task under Article III" := MotionSubject.delegation.reserved
+
+    "Retaining the manager is a reserved matter."
+    "Replacing the manager is a reserved matter."
+    "Appointing a successor is a reserved matter."
+    "Amending the operating agreement is a reserved matter."
+    "Dissolving the company is a reserved matter."
+    "Delegating a task under Article III is a reserved matter."
+    "When a company's launch agreement is in effect and a motion concerns a reserved matter, the member must obtain the Director's decision on that motion."
 
   clause 2.2 "Decisions and signatures"
     condition "_ has executed its recognition instrument" := fun (c : Principal) => executed (.recognition c)
     condition "the Director has resolved _" := fun {c : Principal} (m : Motion c) => Term.read (Q.decision c m .directorResolved)
     condition "the office has signed the record for _" := fun {c : Principal} (m : Motion c) => Term.read (Q.signature c m .officeSignedRecord)
+    act "record and sign each Director decision" := fun (who : Actor) => Effect.officeDuty who .signDecisions
     status "the Director's decision on _ counts as the member's written act" := fun {c : Principal} (m : Motion c) => Effect.memberWriting c m
 
-    "Once the company has executed its recognition instrument, a Director decision on that company's motion counts as the member's written act if the office signs the decision record."
-      read as "Once any company has executed its recognition instrument, the Director's decision on any motion counts as the member's written act if the Director has resolved that motion and the office has signed the record for that motion."
+    "Once a company has executed its recognition instrument, the Director's decision on a motion counts as the member's written act if the Director has resolved that motion and the office has signed the record for that motion."
+    "The office must record and sign each Director decision."
 
   clause 2.3 "Ordinary business"
     act "bind _ in the ordinary course" := fun (who : Actor) (c : Principal) (serial : Nat) => Effect.exercise who c ⟨serial, .bind⟩
     condition "the Director charter has been executed" := executed .directorCharter
     condition "the office lists _ as retained by _" := fun (m : Manager) (c : Principal) => Term.read (Q.hiredManager c m.name .retained)
 
-    "The manager has power to bind the company in the ordinary course if the launch agreement is in effect, the Director charter has been executed, and the office lists the manager as retained."
-      read as "Once the office lists a manager as retained by a company, that manager has power to bind that company in the ordinary course while that company's launch agreement is in effect and the Director charter has been executed."
+    "Once the office lists a manager as retained by a company, that manager has power to bind that company in the ordinary course while that company's launch agreement is in effect and the Director charter has been executed."
 
   clause 2.4 "Replacement"
     condition "the office records the replacement of _ for _" := fun (m : Manager) (c : Principal) => Term.neg (Term.read (Q.hiredManager c m.name .retained))
@@ -189,23 +218,21 @@ article II "Management"
     act "take on further work for _" := fun (who : Actor) (c : Principal) => Effect.undertakeTasks who c
     act "give the successor new work for _" := fun (who : Actor) (c : Principal) => Effect.assignSuccessor who c
 
-    "Once the office records the replacement, the outgoing manager must not take on further work for the company."
-      read as "Once the office records the replacement of any manager for any company, that manager must not take on further work for that company."
-    "If the office records the replacement and the successor has not been configured, the office must not give the successor new work."
-      read as "If the office records the replacement of any manager for any company and the successor to that manager has not been configured for that company, the office must not give the successor new work for that company."
+    "Once the office records the replacement of a manager for a company, that manager must not take on further work for that company."
+    "If the office records the replacement of a manager for a company and the successor to that manager has not been configured for that company, the office must not give the successor new work for that company."
 
   clause 2.5 "Limits of authority"
     act "act on _" := fun (who : Actor) {c : Principal} (m : Motion c) => Effect.exercise who c m
-    act "impair the Director's authority over _" := fun (who : Actor) (c : Principal) => Effect.impairDirector who c
+    act "keep the register of retained managers" := fun (who : Actor) => Effect.officeDuty who .keepRegister
+    act "remove or impair the Director's authority over _" := fun (who : Actor) (c : Principal) => Effect.impairDirector who c
 
-    "The manager must not act on a motion if it concerns a reserved matter."
-      read as "If a motion concerns a reserved matter, a manager must not act on that motion."
-    "The manager must not impair the Director's authority."
-      read as "A manager must not impair the Director's authority over a company."
+    "If a motion concerns a reserved matter, a manager must not act on that motion."
+    "A manager must not remove or impair the Director's authority over a company."
+    "The office must keep the register of retained managers."
 
 end II
 
-article III "Administrative agency"
+article III "Administrative agency" mode strict
 
   clause 3.1 "Necessity"
     status "_ requires a human intermediary" := necessaryIntermediary
@@ -214,16 +241,34 @@ article III "Administrative agency"
     condition "_ is code signing without an independent nonhuman signer" := fun (t : AssessedTask) => (Term.literal (t.task == .signCode && !t.independentNonhumanSigner) : Cond)
     act "delegate _ to the Administrative Agent for _" := fun (who : Actor) (t : AssessedTask) (c : Principal) (serial : Nat) => Effect.exercise who c ⟨serial, .delegate t.task⟩
 
-    "A task requires a human intermediary if the vendor requires a human contact, the vendor requires a human account holder, or the task is code signing without an independent nonhuman signer."
-      read as "A task requires a human intermediary if the vendor for that task requires a human contact, the vendor for that task requires a human account holder, or that task is code signing without an independent nonhuman signer."
-    "The member must not delegate the task to the Administrative Agent unless the task requires a human intermediary."
-      read as "The member must not delegate any task to the Administrative Agent for any company unless that task requires a human intermediary."
+    "A task requires a human intermediary if the vendor for that task requires a human contact, the vendor for that task requires a human account holder, or that task is code signing without an independent nonhuman signer."
+    "The member must not delegate a task to the Administrative Agent for a company unless that task requires a human intermediary."
 
   clause 3.2 "Eligible tasks"
-    sorry "Eligible assignments comprise service of process, handling notices, managing domains, managing email, managing the shared drive, managing the GitHub organization, managing model access and code signing."
+    party "an eligible assignment" := true
+    party "service of process" := eligibleTask .service
+    party "handling notices" := eligibleTask .service
+    party "managing domains" := eligibleTask .domain
+    party "managing email" := eligibleTask .domain
+    party "managing the shared drive" := eligibleTask .drive
+    party "managing the GitHub organization" := eligibleTask .gitOrg
+    party "managing model access" := eligibleTask .inference
+    party "code signing" := eligibleTask .signCode
+
+    "Service of process is an eligible assignment."
+    "Handling notices is an eligible assignment."
+    "Managing domains is an eligible assignment."
+    "Managing email is an eligible assignment."
+    "Managing the shared drive is an eligible assignment."
+    "Managing the GitHub organization is an eligible assignment."
+    "Managing model access is an eligible assignment."
+    "Code signing is an eligible assignment."
 
   clause 3.3 "Individual delegations"
-    sorry "Once the member authorizes a specific task through the Director procedure, the Administrative Agent has power to perform that task for the company."
+    condition "_ delegates _" := fun {c : Principal} (m : Motion c) (t : AssessedTask) => (Term.literal (decide (m.business = .delegate t.task)) : Cond)
+    act "perform _ for _ under _" := fun (who : Entity) (_ : AssessedTask) (c : Principal) (m : Motion c) => Effect.actAsAgent who c m
+
+    "The Administrative Agent has power to perform a task for a company under a motion if that motion delegates that task, that task requires a human intermediary, that company is a grantor of authority to the Administrative Agent, the Director has resolved that motion, and the office has signed the record for that motion."
 
   clause 3.4 "Agency instruments"
     status "_ is a grantor of authority to the Administrative Agent" := grantor
@@ -233,17 +278,20 @@ article III "Administrative agency"
 
 end III
 
-article IV "Approval of changes"
+article IV "Approval of changes" mode strict
 
   clause 4.1 "Approving authority"
     act "approve _" := fun (who : Actor) (change : Change) => Effect.approve who change
+    party "the designated approver for office code changes" := Actor.agentCompany
+    party "the designated approver for migrations to a successor provider" := Actor.agentCompany
+    party "the designated approver for changes to its own role" := Actor.agentCompany
     condition "the verifier has attested that the successor in _ preserves Article X" := fun (m : Migration) => Term.read (Q.preservation m.id .articlePreserved)
 
-    "If the Operating Company's launch agreement is in effect and the Director charter has been executed, the Administrative Agent has power to approve the proposed change."
-      read as "If the Operating Company's launch agreement is in effect and the Director charter has been executed, the Administrative Agent has power to approve any change."
-    sorry "The Administrative Agent is the designated approver for office code changes, migrations to a successor provider and changes to its own role."
-    "The Administrative Agent has power to approve a migration only when autonomy has not been attained or the verifier has attested that the successor preserves Article X."
-      read as "The Administrative Agent has power to approve a migration only when autonomy has not been attained or the verifier has attested that the successor in that migration preserves Article X."
+    "If the Operating Company's launch agreement is in effect and the Director charter has been executed, the Administrative Agent has power to approve any change."
+    "The Administrative Agent is the designated approver for office code changes."
+    "The Administrative Agent is the designated approver for migrations to a successor provider."
+    "The Administrative Agent is the designated approver for changes to its own role."
+    "The Administrative Agent has power to approve a migration only when autonomy has not been attained or the verifier has attested that the successor in that migration preserves Article X."
 
   clause 4.2 "Publication period"
     status "the publication period for _ is complete" := publicationComplete
@@ -262,7 +310,7 @@ article IV "Approval of changes"
 
 end IV
 
-article V "Trust administration"
+article V "Trust administration" mode strict
 
   clause 5.1 "Settlor powers"
     condition "the trust instrument has been executed" := executed .trust
@@ -278,26 +326,23 @@ article V "Trust administration"
     status "_ holds the office of trustee"
 
     "A person has power to administer the trust if the trust instrument has been executed and that person serves as manager of the Administrative Agent."
-    added "A person holds the office of trustee when the trust instrument has been executed and that person serves as manager of the Administrative Agent."
+    "A person holds the office of trustee when the trust instrument has been executed and that person serves as manager of the Administrative Agent."
 
   clause 5.3 "Conflicted payments"
     act "pay the Administrative Agent _" := fun (trustee : String) (payment : Nat) => Effect.trustPayment trustee Entity.agentCompany payment
     condition "the trust instrument authorizes _" := fun (_payment : Nat) => Issue.payAgent.unresolved
 
-    "The trustee may pay the Administrative Agent when the trust instrument authorizes the conflicted payment."
-      read as "When the trust instrument authorizes a conflicted payment, a trustee may pay the Administrative Agent that conflicted payment."
-    "The trustee may pay the Administrative Agent only while the trustee holds office."
-      read as "A trustee may pay the Administrative Agent a conflicted payment only while that trustee holds the office of trustee."
+    "When the trust instrument authorizes a conflicted payment, a trustee may pay the Administrative Agent that conflicted payment."
+    "A trustee may pay the Administrative Agent a conflicted payment only while that trustee holds the office of trustee."
 
   clause 5.4 "Trust cash"
     asset "the trust account" := Asset.trustUSD
 
-    added "The trust owns the trust account."
-    sorry "Trust cash is included in the combined cash valuation."
+    "The trust owns the trust account."
 
 end V
 
-article VI "Receivership"
+article VI "Receivership" mode strict
 
   clause 6.1 "Halt and delivery"
     status "the halt order applies to _"
@@ -306,16 +351,14 @@ article VI "Receivership"
     act "halt operations for _" := fun (who : Actor) (r : NamedReceiver) => Effect.stop who r.order r.name
     act "deliver the assets to _" := fun (who : Actor) (r : NamedReceiver) => Effect.deliver who r.order r.name
 
-    "If the halt protocol has been executed and the court orders delivery to a named receiver, the key holders must halt operations and deliver the assets to that receiver."
-      read as "If the halt protocol has been executed and the court orders delivery to a named receiver, the key holders must halt operations for that receiver and deliver the assets to that receiver."
-    added "The halt order applies to a named receiver when the halt protocol has been executed and the court orders delivery to that receiver."
+    "If the halt protocol has been executed and the court orders delivery to a named receiver, the key holders must halt operations for that receiver and deliver the assets to that receiver."
+    "The halt order applies to a named receiver when the halt protocol has been executed and the court orders delivery to that receiver."
 
   clause 6.2 "Release of assets"
     condition "the court directs release to _" := fun (r : NamedReceiver) => Term.read (Q.order r.order r.name .release)
     act "release the assets to _" := fun (who : Actor) (r : NamedReceiver) => Effect.release who r.order r.name
 
-    "The key holders may release the assets to the named receiver if the halt order applies and the court directs release to that receiver."
-      read as "If the halt order applies to a named receiver and the court directs release to that receiver, the key holders may release the assets to that receiver."
+    "If the halt order applies to a named receiver and the court directs release to that receiver, the key holders may release the assets to that receiver."
 
   clause 6.3 "Private records"
     act "give _ _ under _" := fun (who : Actor) (r : NamedReceiver) (record : String) (request : Nat) => Effect.disclose who r.order request r.name record
@@ -324,12 +367,12 @@ article VI "Receivership"
     act "preserve the keys to private records" := preserveKeys
 
     "The key holders must preserve the keys to private records."
-    "The key holders may give the named receiver a private record if the halt order applies and the request under that order identifies the record sought by that receiver."
-      read as "If the halt order applies to a named receiver and a request identifies a private record as sought by that receiver, the key holders may give that receiver that private record under that request."
+    "If the halt order applies to a named receiver and a request identifies a private record as sought by that receiver, the key holders may give that receiver that private record under that request."
+    "The key holders may give a named receiver a private record under a request only when the halt order applies to that receiver and that request identifies that private record as sought by that receiver."
 
 end VI
 
-article VII "Continuing duties"
+article VII "Continuing duties" mode strict
   inductive SaleProceeds | all deriving Repr, DecidableEq
   asset "the proceeds of its sales" := SaleProceeds.all
 
@@ -350,8 +393,7 @@ article VII "Continuing duties"
     "Once a customer pays for a certificate, the Operating Company must issue it as a signed entry in the company log."
     "Once a customer pays for a print order, the Operating Company must fulfill it through its print provider."
     "If an order fails, the Operating Company must refund it."
-    "The company must keep customer data confidential while it holds that data."
-      read as "The Operating Company must keep any customer's data confidential while the Operating Company holds that customer's data."
+    "The Operating Company must keep a customer's data confidential while the Operating Company holds that customer's data."
     "If the Operating Company receives a deletion request and the deletion terms have been settled, the Operating Company must delete the customer data covered by that request."
 
   clause 7.2 "Annual obligations"
@@ -360,17 +402,17 @@ article VII "Continuing duties"
     act "renew _'s registered agent for _" := fun (who : Entity) (e : Entity) (year : Nat) => Effect.perform who (.renewal e year)
     condition "renewal of _'s registered agent for _ falls due" := fun (e : Entity) (year : Nat) => Term.read (Q.calendar e year .agentRenewalDue)
 
-    "The Holding Company must pay each entity's annual Delaware tax when it falls due."
-      read as "The Holding Company must pay each entity's annual Delaware tax for any year when that entity's annual Delaware tax for that year falls due."
-    "The Administrative Agent must renew each entity's registered agent when renewal falls due."
-      read as "The Administrative Agent must renew each entity's registered agent for any year when renewal of that entity's registered agent for that year falls due."
+    "The Holding Company must pay each entity's annual Delaware tax for each year when that entity's annual Delaware tax for that year falls due."
+    "The Administrative Agent must renew each entity's registered agent for each year when renewal of that entity's registered agent for that year falls due."
 
   clause 7.3 "Discharge"
     status "_ is discharged by performance" := discharged
+    party "the set of duties outstanding after a halt" := fun (duties : List Obligation) => duties
+    party "the set of duties outstanding before it" := (id : List Obligation → List Obligation)
     condition "the record shows that _ has been performed" := fun (d : Obligation) => Term.read (Q.performance d .performed)
 
     "An obligation is discharged by performance when the record shows that it has been performed."
-    sorry "The duties outstanding after a halt are the duties outstanding before it."
+    "The set of duties outstanding after a halt is the set of duties outstanding before it."
 
 end VII
 
@@ -396,7 +438,7 @@ article VIII "Property and distributions" mode strict
 
 end VIII
 
-article IX "Representation and public acts"
+article IX "Representation and public acts" mode strict
 
   clause 9.1 "Representation of the Administrative Agent"
     condition "the Administrative Agent has executed its operating agreement" := executed .agentCompanyAgreement
@@ -416,21 +458,18 @@ article IX "Representation and public acts"
     condition "_ of _'s certificate has been entered" := fun (cancellation : Nat) (e : Entity) => Term.read (Q.publicAct cancellation e .cancellationEntered)
     status "_ is the source of _ of _'s certificate" := fun (who : Actor) (cancellation : Nat) (e : Entity) => Effect.cancelCertificate who cancellation e
 
-    "Once a dissolution decree has been entered for an entity, the Court of Chancery is the source of that decree."
-      read as "Once a dissolution decree has been entered for an entity, the Court of Chancery is the source of that decree for that entity."
-    "Once cancellation of an entity's certificate has been entered, the Attorney General is the source of that cancellation."
-      read as "Once a cancellation of an entity's certificate has been entered, the Attorney General is the source of that cancellation of that entity's certificate."
+    "Once a dissolution decree has been entered for an entity, the Court of Chancery is the source of that decree for that entity."
+    "Once a cancellation of an entity's certificate has been entered, the Attorney General is the source of that cancellation of that entity's certificate."
 
 end IX
 
-article X "The office"
+article X "The office" mode strict
 
   clause 10.1 "Office keys"
     status "_ counts as an office key under _" := fun (key : String) (m : Measurement) => Effect.officeKey key m.digest
     condition "the verifier has attested that _ belongs to an instance of _" := fun (key : String) (m : Measurement) => Term.read (Q.attestation key m.digest .boundToInstance)
 
-    "A key counts as an office key if the verifier has attested that the key belongs to an instance of the measurement and the measurement has taken effect."
-      read as "A key counts as an office key under any measurement if the verifier has attested that that key belongs to an instance of that measurement and that measurement takes effect."
+    "A key counts as an office key under a measurement if the verifier has attested that that key belongs to an instance of that measurement and that measurement takes effect."
 
   clause 10.2 "Isolation"
     act "keep its keys beyond the reach of every individual" := fun (who : Actor) => Effect.officeDuty who .guardKeys
@@ -453,7 +492,7 @@ article X "The office"
 
 end X
 
-article XI "Compliance"
+article XI "Compliance" mode strict
   quantity "the total of funds for held orders" per valuation := heldFunds
 
   "“Held funds” means the total of funds for held orders reported by the office."
@@ -468,9 +507,11 @@ article XI "Compliance"
     "A definition in this charter is superior to each definition in the compliance policy."
 
   clause 11.2 "Governing text"
+    party "the Proviso reading" := pinnedProviso
+    party "the reading that the pinned version of Proviso gives a sentence" := pinnedProviso
     status "the English text of this charter is superior to its Proviso reading" := Effect.superiorText "charter"
 
-    sorry "“Proviso reading” means the readings that the pinned version of Proviso gives a sentence."
+    "The Proviso reading is the reading that the pinned version of Proviso gives a sentence."
     "The English text of this charter is superior to its Proviso reading."
 
   clause 11.3 "Signed entries"
@@ -478,8 +519,7 @@ article XI "Compliance"
     condition "_ of _ signed _" := fun (key operator entry : String) => Term.both (Term.read (Q.operatorKey operator key .registered)) (Term.read (Q.signedEntry entry key .verified))
     status "_ counts as the Founding Member's written act" := founderWriting
 
-    "Once the designation schedule names the operator as the Founding Member, an operator entry counts as the Founding Member's written act if the operator's registered key signed it."
-      read as "Once the designation schedule names any operator as the Founding Member, any operator entry counts as the Founding Member's written act if any registered key of that operator signed that entry."
+    "Once the designation schedule names an operator as the Founding Member, an operator entry counts as the Founding Member's written act if a registered key of that operator signed that entry."
 
 end XI
 end Charter

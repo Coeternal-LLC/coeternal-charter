@@ -322,7 +322,7 @@ def signing : AssessedTask := ⟨.signCode, false, false, false⟩
 def req : TaskRequirements := ⟨false, false, false⟩
 def receiver : NamedReceiver := ⟨4, "receiver"⟩
 
-#guard same («Reserved business».s1 c m) (directorProcedure c m)
+#guard same («Reserved business».s7 c m) (directorProcedure c m)
 #guard same («Decisions and signatures».s1 c m) (decisionWriting c m)
 #guard same («Ordinary business».s1 alice c 5) (managerBinds c "alice" 5)
 #guard same (Replacement.s1 alice c) (replacement c "alice")
@@ -356,7 +356,7 @@ def receiver : NamedReceiver := ⟨4, "receiver"⟩
 #guard same («Compliance policy».s1 c) (followPolicy c)
 #guard same («Compliance policy».s2 "2.4") (policySuperior "2.4")
 #guard same («Compliance policy».s3 "company") (definitionPrecedence "company")
-#guard same «Governing text».s1 englishGoverns
+#guard same «Governing text».s2 englishGoverns
 #guard same («Signed entries».s1 "rachel" "entry" "key") (signedEntry "rachel" "key" "entry")
 
 -- With the evidence each clause asks for on record, both encodings are satisfied; remove one fact and both fail.
@@ -365,7 +365,7 @@ def bothHold (a b : Norm) (book : Book) (want : Option Bool) : Bool :=
 
 def launch : List (Entry Q Unit) := [observation (.instrument (.agreement c .launch) .executedText) true "x",
   observation (.handover .signedTransferDelivered) true "x", observation (.instrument .directorCharter .executedText) true "x"]
-#guard bothHold («Reserved business».s1 c m) (directorProcedure c m) (records launch) (some true)
+#guard bothHold («Reserved business».s7 c m) (directorProcedure c m) (records launch) (some true)
 #guard bothHold («Ordinary business».s1 alice c 5) (managerBinds c "alice" 5)
   (records (observation (.hiredManager c "alice" .retained) true "x" :: launch)) (some true)
 #guard bothHold («Ordinary business».s1 alice c 5) (managerBinds c "alice" 5)
@@ -426,3 +426,45 @@ def retained (v : Bool) := records [observation (.hiredManager .operating "alice
 #guard (Clauses.«the document».s4 .service "alice").condition.eval (retained false) view == some true
 #guard (Clauses.«the document».s5 .service).condition.eval (retained false) view == some true
 end Charter.Readings
+
+/-! Sentences that have no counterpart in the first surface. -/
+namespace Charter.NewSentenceChecks
+open Legislation Charter.Fixtures
+open Charter.Clauses
+
+def c : Principal := .operating
+def delegation : Motion c := ⟨8, .delegate .signCode⟩
+def other : Motion c := ⟨9, .amendAgreement⟩
+def needsHuman : AssessedTask := ⟨.signCode, false, false, false⟩
+def needsNoHuman : AssessedTask := ⟨.signCode, false, false, true⟩
+def granted : List (Entry Q Unit) := [observation (.instrument .agency .executedText) true "x",
+  observation (.decision c delegation .directorResolved) true "x", observation (.signature c delegation .officeSignedRecord) true "x",
+  observation (.decision c other .directorResolved) true "x", observation (.signature c other .officeSignedRecord) true "x"]
+
+-- 3.3: the Administrative Agent may perform a task only under a resolved, signed motion that delegates it,
+-- for a company that has granted its agency, and only a task that needs a human.
+#guard («Individual delegations».s1 needsHuman c delegation).force == .empowered
+#guard («Individual delegations».s1 needsHuman c delegation).consequence == Effect.actAsAgent .agentCompany c delegation
+#guard («Individual delegations».s1 needsHuman c delegation).condition.eval (records granted) view == some true
+#guard («Individual delegations».s1 needsHuman c other).condition.eval (records granted) view == some false
+#guard («Individual delegations».s1 needsNoHuman c delegation).condition.eval (records granted) view == some false
+#guard («Individual delegations».s1 needsHuman c delegation).condition.eval (records (granted.drop 1)) view == none
+
+-- The two office duties restored from the 8 December draft.
+#guard «Decisions and signatures».s2.force == .must && «Decisions and signatures».s2.consequence == Effect.officeDuty .office .signDecisions
+#guard «Limits of authority».s3.force == .must && «Limits of authority».s3.consequence == Effect.officeDuty .office .keepRegister
+
+-- The editions, stated in terms of the launch agreement.
+def launched := records [observation (.instrument (.agreement c .launch) .executedText) true "x", observation (.handover .signedTransferDelivered) true "x"]
+def notLaunched := records [observation (.instrument (.agreement c .launch) .executedText) false "x", observation (.handover .signedTransferDelivered) true "x"]
+#guard (Charter.Vocab.when.«launch edition governs _».c0 c).eval launched view == some true
+#guard (Charter.Vocab.when.«current edition governs _».c1 c).eval launched view == some false
+#guard (Charter.Vocab.when.«current edition governs _».c1 c).eval notLaunched view == some true
+
+-- 6.3: disclosure is limited to the receiver and the record the request names.
+def r : NamedReceiver := ⟨4, "receiver"⟩
+#guard («Private records».s3 r "ledger" 2).required.eval (records [observation (.instrument .haltProtocol .executedText) true "x",
+  observation (.order 4 "receiver" .haltAndDeliver) true "x", observation (.access 4 2 "receiver" "ledger" .recordRequested) true "x"]) view == some true
+#guard («Private records».s3 r "ledger" 2).required.eval (records [observation (.instrument .haltProtocol .executedText) true "x",
+  observation (.order 4 "receiver" .haltAndDeliver) true "x", observation (.access 4 2 "receiver" "ledger" .recordRequested) false "x"]) view == some false
+end Charter.NewSentenceChecks

@@ -34,7 +34,7 @@ inductive Instrument | agreement (c : Principal) (edition : Edition) | directorC
 inductive Issuer | custodian (i : Instrument) | office | director | agentCompany | court | vendor | customer
   | merchant | agent | managerRegister | memberRegister | bank | verifier | ofac | companyRecord deriving Repr, DecidableEq
 /-- Standing duties of the office once the companies are autonomous. -/
-inductive OfficeDuty | guardKeys | guardCode | recordActions | encryptPrivate | certifyCalls
+inductive OfficeDuty | guardKeys | guardCode | recordActions | encryptPrivate | certifyCalls | signDecisions | keepRegister
   deriving Repr, DecidableEq
 inductive Obligation | certificate (order : Nat) | print (order : Nat) | refund (order : Nat)
   | privacy (customer : Nat) | deletion (request : Nat) | annualTax (entity : Entity) (year : Nat)
